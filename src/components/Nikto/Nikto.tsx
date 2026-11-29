@@ -42,10 +42,17 @@ function wrapIPv6IfNeeded(s: string): string {
  * Returns null if there's no embedded port (bare hostname/IP, or a URL
  * with no port in it).
  */
+function isFullUrl(host: string): boolean {
+    return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(host.trim());
+}
+
 function extractPortFromHost(host: string): string | null {
+    const trimmed = host.trim();
+    if (!isFullUrl(trimmed)) return null;
     try {
-        const url = new URL(wrapIPv6IfNeeded(host));
-        return url.port || null;
+        const url = new URL(trimmed);
+        if (url.port) return url.port;
+        return url.protocol === "https:" ? "443" : "80";
     } catch {
         return null;
     }
@@ -270,6 +277,7 @@ function Nikto() {
 
         const host = form.values.host.trim();
         const embeddedPort = extractPortFromHost(host);
+        const isHttps = isFullUrl(host) && host.toLowerCase().startsWith("https://");
         const args = ["-h", host];
 
         // Only pass -port from the Port field if the Host URL doesn't already
@@ -278,7 +286,7 @@ function Nikto() {
             args.push("-port", form.values.port.toString());
         }
 
-        if (form.values.ssl) {
+        if (form.values.ssl || (isHttps && !form.values.noSsl)) {
             args.push("-ssl");
         }
 
