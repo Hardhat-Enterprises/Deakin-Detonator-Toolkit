@@ -2,7 +2,9 @@
 
 #Have to load cargo into the env because only god knows
 #shellcheck source=/dev/null
-#source "$HOME/.cargo/env" I shouldnt need this because of update_path.sh
+source "$HOME/.cargo/env"
+
+
 # Install dependencies using yarn
 #yarn install
 # Run Tauri development server
