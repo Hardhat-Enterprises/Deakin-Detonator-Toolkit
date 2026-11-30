@@ -11,26 +11,29 @@ import json
 import configparser
 
 # TODO:
-# - Implement safe reinstallation without deleting a working installation prematurely.
-# - Add rollback functionality for failed or interrupted installations.
-# - Improve manifest structure to track APT packages, Rustup and Corepack separately.
-# - Normalise architecture-qualified package names (e.g. :amd64).
-# - Implement support for systems with pre-existing Rust installations.
-# - Track pre-existing Corepack state to avoid modifying the user's existing configuration.
-# - Verify symlink ownership before deleting /usr/share/ddt.
-# - Replace hardcoded Desktop path with xdg-user-dir DESKTOP.
-# - Add automated Corepack/Yarn download prompt suppression.
-# - Load Cargo environment in start-ddt.sh.
-# - Add network timeouts and HTTP error handling for Rustup downloads.
-# - Verify Kali Linux using /etc/os-release.
-# - Improve exception logging with logging.exception().
-# - Add post-installation and post-uninstallation verification.
-# - Handle incomplete or corrupted manifests safely.
-# - Add a configurable installation directory (--install-dir).
-# - rustConfiguration() - Existing rust raises NotImplementedError, preventing installation on systems with rust
-# - Currently, an existing /var/lib/ddt directory prevents installation, even if it is empty or contains a valid previous installation.
-# - A reinstall attempt can delete the existing application directory, even if it is empty or contains a valid previous installation
+#Critical
+# - Reinstallation is currently impossible after a successful installation
+# - Existing rust installation prevents installation
+# - No check to evaluate if corepack was already installed
+# - Evaluate how to put the rust source folder into the terminal PATH
+# - The current program doesnt ACTUALLY establish if the OS is kali.
+# - Rust isnt version controlled - This will be integrated with Brians script
 
+#Minor
+# - Uninstallation can stop halfway through
+# - Installer could verify that the target directory is actually the DDT directory a little better
+# - No rollback functionality
+# - APT Autoremove may also remove legitimate dependancies
+# - The installer depends on the current working directory
+# - Hardcoded assumptions, such as ~/Desktop, paths that arent quoted
+# - Verify symlink ownership before deleting /usr/share/ddt.
+
+
+#Minor Minor
+# - Add rollback functionality for failed or interrupted installations.
+# - Add network timeouts and HTTP error handling for Rustup downloads.
+# - Add a configurable installation directory (--install-dir).
+# - Currently, an existing /var/lib/ddt directory prevents installation, even if it is empty or contains a valid previous installation.
 
 # - Make sure i use correctly
 #       - os.path.exists()
@@ -53,7 +56,8 @@ pkgVersions = [
 
 #global & const variables
 RUST_URL = "https://sh.rustup.rs"
-GIT_REPO = 'https://github.com/Hardhat-Enterprises/Deakin-Detonator-Toolkit' 
+#GIT_REPO = 'https://github.com/Hardhat-Enterprises/Deakin-Detonator-Toolkit' 
+GIT_REPO = 'https://github.com/Hardhat-Enterprises/Deakin-Detonator-Toolkit'
 #ideally, you shouldn't have to switch anything here, might add in repo switching functionality
 
 homeDir = os.path.expanduser("~")
@@ -91,8 +95,7 @@ def rustConfiguration(targetDir):
         rustVers = subprocess.run(['rustc', '-vV'], capture_output=True, text=True, check=True).stdout #this is not using runstep as it needs to grab something out of it
         key, vers = rustVers.split(":", 1) #this grabs it out
         vers = vers.strip()
-        #this needs reworking to make sure it actually finds the version properly. Not needed currently
-        #IGNORE FOR NOW
+        #this needs reworking to make sure it actually finds the version properly. Not needed currently #IGNORE
 
         logging.critical('This feature is not implemented yet')
         raise NotImplementedError ('This feature is not implemented yet')
@@ -153,13 +156,15 @@ def installProc(targetDir):
         input = usrInput('Do you want to reinstall (y/n). This will delete your current directory...')
         if (input == True):
             shutil.rmtree(targetDir)
-            runStep(["git", "clone", GIT_REPO, targetDir], "Cloning the repository from the GitHub...")
+            #runStep(["git", "clone", GIT_REPO, targetDir], "Cloning the repository from the GitHub...")
+            runStep(["git", "clone", '-b', 'modification/updated_installer', GIT_REPO, targetDir], "Cloning the repository from the GitHub...")
 
         elif (input == False):
             logging.info('Exiting installation process...')
             sys.exit(0)
     else:
-        runStep(["git", "clone", GIT_REPO, targetDir], "Cloning the repository from the GitHub...") #and also targets it INTO the directory
+        #runStep(["git", "clone", GIT_REPO, targetDir], "Cloning the repository from the GitHub...") #and also targets it INTO the directory
+        runStep(["git", "clone", '-b', 'modification/updated_installer', GIT_REPO, targetDir], "Cloning the repository from the GitHub...")
 
     #creating the manifest
     beforeAptCache=subprocess.run(["dpkg-query", "-W", "-f=${binary:Package}\n"], capture_output=True, text=True, check=True)
