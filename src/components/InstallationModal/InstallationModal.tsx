@@ -39,23 +39,19 @@ const handleInstall = async (
 
         if (allInstalled) {
             // Close the installation modal when installation succeeds.
-            setOutput((previous) =>
-                previous + "\n[SUCCESS] All dependencies are available.",
-            );
+            setOutput((previous) => previous + "\n[SUCCESS] All dependencies are available.");
 
             setOpened(false);
         } else {
             // Keep the modal available so the user can review the problem
             // or try installing the dependencies again.
-            setOutput((previous) =>
-                previous + "\n[ERROR] Some dependencies remain unavailable.",
-            );
+            setOutput((previous) => previous + "\n[ERROR] Some dependencies remain unavailable.");
         }
     } catch (error) {
         // Display installation errors rather than leaving the modal loading.
-        setOutput((previous) =>
-            previous +
-            `\n[ERROR] Installation failed: ${error instanceof Error ? error.message : String(error)}`,
+        setOutput(
+            (previous) =>
+                previous + `\n[ERROR] Installation failed: ${error instanceof Error ? error.message : String(error)}`,
         );
     } finally {
         // Always reset the loading state, even when installation fails.
@@ -169,9 +165,7 @@ const InstallationModal: React.FC<InstallationModalProps> = ({
                             />
                         )}
                         {/* Start dependency installation when requested by the user. */}
-                        <Button
-                            onClick={() => handleInstall(dependencies, setOutput, setLoading, setOpened)}
-                        >
+                        <Button onClick={() => handleInstall(dependencies, setOutput, setLoading, setOpened)}>
                             Install Component
                         </Button>
                         <Button color="red" onClick={() => setOpened(false)}>
