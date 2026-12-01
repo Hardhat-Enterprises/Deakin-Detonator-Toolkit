@@ -45,4 +45,8 @@ describe("MsfVenom payload required variables (Issue #1877)", () => {
         expect(requiredFor("Mac/x64", "osx/x64/say")).toEqual(["TEXT"]);
         expect(requiredFor("Mac/x64", "osx/x64/meterpreter/reverse_tcp")).toEqual(["LHOST", "LPORT"]);
     });
+
+    it("maps Linux x86 shell_find_tag to TAG (Issue #1897)", () => {
+    expect(requiredFor("linux/x86", "linux/x86/shell_find_tag")).toEqual(["TAG"]);
+    });
 });
