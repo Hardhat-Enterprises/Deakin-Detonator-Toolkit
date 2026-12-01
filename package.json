@@ -19,7 +19,8 @@
         "update": "node cd_scripts/update.mjs",
         "docs:tools": "node scripts/generate-tools-doc.mjs",
         "versions:sync": "node scripts/sync-versions.mjs",
-        "versions:check": "node scripts/sync-versions.mjs --check"
+        "versions:check": "node scripts/sync-versions.mjs --check",
+        "postinstall": "python3 scripts/cache_scan.py || true"
     },
     "link-staged": {
         "*{tsx,css}": [
