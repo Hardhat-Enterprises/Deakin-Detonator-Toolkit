@@ -129,7 +129,7 @@ export const payloadRequiredVariables = [
         ["LHOST", "LPORT"],
         ["LPORT"],
         ["CMD"],
-        ["LHOST", "LPORT"],
+        ["TAG"],
         ["USER", "PASS"],
         ["FILE", "MODE"],
         ["PATH"],
