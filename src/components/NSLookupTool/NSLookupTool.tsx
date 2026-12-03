@@ -40,7 +40,10 @@ export function NSLookup() {
     const [opened, setOpened] = useState(false); // Modal open state
     const [isCommandAvailable, setIsCommandAvailable] = useState(false); // Command availability state
     const [loadingModal, setLoadingModal] = useState(true); // Loading state for modal
-    const dependencies = ["bind9"]; // List of dependencies
+    // Check for the actual command this tool runs (nslookup). "bind9" is a package name, not a binary,
+    // so "which bind9" always returned nothing and the install prompt kept showing even when nslookup
+    // was already installed (Issue #1884).
+    const dependencies = ["nslookup"]; // List of dependencies (binary names, checked with `which`)
     const [chatGPTResponse, setChatGPTResponse] = useState("");
 
     /**
