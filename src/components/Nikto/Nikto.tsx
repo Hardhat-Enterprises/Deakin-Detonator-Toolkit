@@ -36,6 +36,28 @@ function wrapIPv6IfNeeded(s: string): string {
     return s.includes("://") ? s : `http://${s}`;
 }
 
+/**
+ * If the Host field is a full URL that already carries an explicit port
+ * (e.g. https://example.com:8443), return that port as a string.
+ * Returns null if there's no embedded port (bare hostname/IP, or a URL
+ * with no port in it).
+ */
+function isFullUrl(host: string): boolean {
+    return /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(host.trim());
+}
+
+function extractPortFromHost(host: string): string | null {
+    const trimmed = host.trim();
+    if (!isFullUrl(trimmed)) return null;
+    try {
+        const url = new URL(trimmed);
+        if (url.port) return url.port;
+        return url.protocol === "https:" ? "443" : "80";
+    } catch {
+        return null;
+    }
+}
+
 function isValidTarget(input: string): boolean {
     if (!input) return false;
     const s = input.trim();
@@ -254,16 +276,20 @@ function Nikto() {
         setAllowSave(false);
 
         const host = form.values.host.trim();
-        // Run Nikto non-interactively, as DDT cannot pass user input to the process (Issue #1812).
-        // "-ask no" stops the post-scan CIRT.net submission prompt.
-        // "-nointeractive" disables Nikto's keypress controls during the scan.
-        const args = ["-h", host, "-ask", "no", "-nointeractive"];
+        const embeddedPort = extractPortFromHost(host);
+       const isHttps = isFullUrl(host) && host.toLowerCase().startsWith("https://");
+      // Run Nikto non-interactively, as DDT cannot pass user input to the process (Issue #1811).
+      // "-ask no" stops the post-scan CIRT.net submission prompt.
+      // "-nointeractive" disables Nikto's keypress controls during the scan.
+      const args = ["-h", host, "-ask", "no", "-nointeractive"];
 
-        if (form.values.port !== 80) {
+        // Only pass -port from the Port field if the Host URL doesn't already
+        // specify its own port — otherwise Nikto receives the port twice and errors.
+        if (!embeddedPort && form.values.port !== 80) {
             args.push("-port", form.values.port.toString());
         }
 
-        if (form.values.ssl) {
+        if (form.values.ssl || (isHttps && !form.values.noSsl)) {
             args.push("-ssl");
         }
 
