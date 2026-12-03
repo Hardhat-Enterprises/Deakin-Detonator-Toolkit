@@ -47,7 +47,7 @@
         }
       }
     },
-    "createUpdaterArtifacts": "v1Compatible"
+    "createUpdaterArtifacts": false
   },
   "productName": "Deakin-Detonator-Toolkit",
   "mainBinaryName": "Deakin-Detonator-Toolkit",
