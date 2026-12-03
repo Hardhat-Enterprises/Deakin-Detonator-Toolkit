@@ -1509,10 +1509,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tauri-apps/api@npm:^2.12.0":
-  version: 2.12.0
-  resolution: "@tauri-apps/api@npm:2.12.0"
-  checksum: 44197d15b71612cf1a978efc302167b91ce6d547fa6721c5d5be18070a965e3c209d0fc0057e79ef3d4ca419735b55d6939131af99f941730c3f09e7a18d3619
+"@tauri-apps/api@npm:^2.11.0":
+  version: 2.13.0
+  resolution: "@tauri-apps/api@npm:2.13.0"
+  checksum: dd2b084d0a4cb81a2e62d078601688fad3141fd11cc9579a749661081b4a0d9e2cfcc423c5f9d9f52833f83cbb56097ee6d24a9d886378cf0694694458af4a05
   languageName: node
   linkType: hard
 
@@ -1637,39 +1637,39 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-dialog@npm:~2":
-  version: 2.8.1
-  resolution: "@tauri-apps/plugin-dialog@npm:2.8.1"
+"@tauri-apps/plugin-dialog@npm:2.7.3":
+  version: 2.7.3
+  resolution: "@tauri-apps/plugin-dialog@npm:2.7.3"
   dependencies:
-    "@tauri-apps/api": ^2.12.0
-  checksum: e19b21b7f5b02082411490e0570262505b6b4e154ba0cdb860edb87a7775cafdc037e49b2eadadb05fb95669b8e36be1c7334794764c83db9e34df93f8b40c10
+    "@tauri-apps/api": ^2.11.0
+  checksum: 14379eb3b1bcb09a33445ec6a69a5d4300da053268f188944a217616b417abd6684fd02f1c4fe42bd350ec057762e438a066fa182f74569af9d209d9101be6a5
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-fs@npm:~2":
-  version: 2.6.0
-  resolution: "@tauri-apps/plugin-fs@npm:2.6.0"
+"@tauri-apps/plugin-fs@npm:2.5.2":
+  version: 2.5.2
+  resolution: "@tauri-apps/plugin-fs@npm:2.5.2"
   dependencies:
-    "@tauri-apps/api": ^2.12.0
-  checksum: cae30ea68b19cb91c2b2b2b3d7453c1ad4126ff37a613ef729d41832a9d588fc7ecba364e8c3ba98cbf1d878ff04d493b94cfb5a86e3cdd776ecf2a1b58501e7
+    "@tauri-apps/api": ^2.11.0
+  checksum: 44a7c09b5e8035392708c4c4fdc4cb1faa76cdf7441176b0c65867365b49efc46812d5d5b0fbd9bd92897474572b30fd52d49d4807c73173404113d21412db07
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-shell@npm:~2":
-  version: 2.4.0
-  resolution: "@tauri-apps/plugin-shell@npm:2.4.0"
+"@tauri-apps/plugin-shell@npm:2.3.6":
+  version: 2.3.6
+  resolution: "@tauri-apps/plugin-shell@npm:2.3.6"
   dependencies:
-    "@tauri-apps/api": ^2.12.0
-  checksum: 20d3b8dc7b5b4f140d52fbc19dd691371ed3adabdc9be61399c8f7798842434a9d90b36e8ac833310dca587b48cd3a539149f3ed6373b6670fbaed3679e12e2a
+    "@tauri-apps/api": ^2.11.0
+  checksum: 773a14fc33ceddff06dad3162ae95b0d49bb7bac79e8f3f15286d3ee4f05f58c1b2da2159e26b8dd4eb0ec64306084f701f3b3cef4850c0bd65aca4c806ba14c
   languageName: node
   linkType: hard
 
-"@tauri-apps/plugin-updater@npm:~2":
-  version: 2.13.0
-  resolution: "@tauri-apps/plugin-updater@npm:2.13.0"
+"@tauri-apps/plugin-updater@npm:2.12.0":
+  version: 2.12.0
+  resolution: "@tauri-apps/plugin-updater@npm:2.12.0"
   dependencies:
-    "@tauri-apps/api": ^2.12.0
-  checksum: ad727507b4fd8a4e730bfca6ea9c55c3328cc64da1e53e9b3480f1a7906eddce3dd2b19b90a1c0a20541c8ee89a373f0043375f6e6bf55a9fdc2ec223d842e50
+    "@tauri-apps/api": ^2.11.0
+  checksum: a922a43ff76a51d61f7ef2bfb526021e7bc995fb1642b4475fd4ef0314512bcb3da4ade73bf2b9e97179cb8989364d560628584537e6595399ccd77576671e87
   languageName: node
   linkType: hard
 
@@ -2442,10 +2442,10 @@ __metadata:
     "@tabler/icons": ^1.95.1
     "@tauri-apps/api": ^2.0.0
     "@tauri-apps/cli": ^2.11.4
-    "@tauri-apps/plugin-dialog": ~2
-    "@tauri-apps/plugin-fs": ~2
-    "@tauri-apps/plugin-shell": ~2
-    "@tauri-apps/plugin-updater": ~2
+    "@tauri-apps/plugin-dialog": 2.7.3
+    "@tauri-apps/plugin-fs": 2.5.2
+    "@tauri-apps/plugin-shell": 2.3.6
+    "@tauri-apps/plugin-updater": 2.12.0
     "@testing-library/jest-dom": ^6.6.3
     "@testing-library/react": ^13.4.0
     "@types/react": ^18.0.19
