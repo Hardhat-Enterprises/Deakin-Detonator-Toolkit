@@ -277,8 +277,11 @@ function Nikto() {
 
         const host = form.values.host.trim();
         const embeddedPort = extractPortFromHost(host);
-        const isHttps = isFullUrl(host) && host.toLowerCase().startsWith("https://");
-        const args = ["-h", host];
+       const isHttps = isFullUrl(host) && host.toLowerCase().startsWith("https://");
+      // Run Nikto non-interactively, as DDT cannot pass user input to the process (Issue #1811).
+      // "-ask no" stops the post-scan CIRT.net submission prompt.
+      // "-nointeractive" disables Nikto's keypress controls during the scan.
+      const args = ["-h", host, "-ask", "no", "-nointeractive"];
 
         // Only pass -port from the Port field if the Host URL doesn't already
         // specify its own port — otherwise Nikto receives the port twice and errors.
