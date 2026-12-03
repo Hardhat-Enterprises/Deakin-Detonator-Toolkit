@@ -4,6 +4,7 @@ on:
     push:
         branches:
             - "release"
+            - "1908-tauri-2-migration"
     workflow_dispatch:
 
 permissions:
