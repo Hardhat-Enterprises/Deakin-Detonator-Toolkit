@@ -404,6 +404,11 @@ function Eyewitness() {
     const [showAlert, setShowAlert] = useState(true);
     const [reportPath, setReportPath] = useState(""); // Path of the EyeWitness HTML report after a successful scan
     const outputDirectoryRef = useRef(""); // Output directory of the current scan, used to locate the report
+    // File-system validation state: the Scan button stays disabled until the input file and output
+    // directory pass their file-system checks, not only the text validators (QA feedback on PR #1885, TC-003).
+    const [inputFsValid, setInputFsValid] = useState(false); // True once the input file passes INPUT_CHECK_SCRIPT
+    const [outputFsValid, setOutputFsValid] = useState(false); // True once the output dir passes OUTPUT_DIR_CHECK_SCRIPT
+    const [checkingFs, setCheckingFs] = useState(false); // True while a file-system check is running
     const alertTimeout = useRef<NodeJS.Timeout | null>(null);
 
     let form = useForm({
@@ -577,6 +582,54 @@ function Eyewitness() {
     };
 
     /**
+     * Runs the input file's file-system check (INPUT_CHECK_SCRIPT) and records whether it passed, so the
+     * Scan button can stay disabled for a missing, empty, unreadable or binary file BEFORE a click, not
+     * only after submit (QA feedback on PR #1885, TC-003). Only runs once the path is textually valid.
+     *
+     * @param {string} filePath - Input file path to check.
+     */
+    const verifyInputFileFs = async (filePath: string) => {
+        const trimmed = (filePath || "").trim();
+        if (validateFilePath(trimmed) !== null) {
+            setInputFsValid(false);
+            return;
+        }
+        setCheckingFs(true);
+        const inputError = await checkInputFile(trimmed);
+        setCheckingFs(false);
+        if (inputError) {
+            form.setFieldError("filePath", inputError);
+            setInputFsValid(false);
+        } else {
+            setInputFsValid(true);
+        }
+    };
+
+    /**
+     * Runs the output directory's file-system check (OUTPUT_DIR_CHECK_SCRIPT) and records whether it
+     * passed, so the Scan button also reflects an output path that goes through a file or is not writable.
+     * Only runs once the directory is textually valid.
+     *
+     * @param {string} directory - Output directory to check.
+     */
+    const verifyOutputDirFs = async (directory: string) => {
+        const trimmed = (directory || "").trim();
+        if (validateOutputDirectory(trimmed, form.values.filePath) !== null) {
+            setOutputFsValid(false);
+            return;
+        }
+        setCheckingFs(true);
+        const outputError = await checkOutputDirectory(trimmed);
+        setCheckingFs(false);
+        if (outputError) {
+            form.setFieldError("directory", outputError);
+            setOutputFsValid(false);
+        } else {
+            setOutputFsValid(true);
+        }
+    };
+
+    /**
      * Clears the output data and resets the save state.
      */
     /**
@@ -595,6 +648,9 @@ function Eyewitness() {
             if (form.values.directory) {
                 form.setFieldError("directory", validateOutputDirectory(form.values.directory, selected));
             }
+            // Run the file-system check so the Scan button reflects a missing/empty/unreadable/binary file.
+            setOutputFsValid(false); // output validity depends on the input path; it is re-checked on its own blur/pick
+            await verifyInputFileFs(selected);
         }
     };
 
@@ -607,6 +663,8 @@ function Eyewitness() {
             form.setFieldValue("directory", selected);
             // Validate straight away so the user can see why Scan is disabled, if it is.
             form.setFieldError("directory", validateOutputDirectory(selected, form.values.filePath));
+            // Run the file-system check so the Scan button reflects a path that goes through a file / is not writable.
+            await verifyOutputDirFs(selected);
         }
     };
 
@@ -672,6 +730,16 @@ function Eyewitness() {
                             required
                             style={{ flex: 1 }}
                             {...form.getInputProps("filePath")}
+                            onChange={(event) => {
+                                form.getInputProps("filePath").onChange?.(event);
+                                // A new path must pass the file-system check again before Scan can run.
+                                setInputFsValid(false);
+                                setOutputFsValid(false);
+                            }}
+                            onBlur={(event) => {
+                                form.getInputProps("filePath").onBlur?.(event);
+                                verifyInputFileFs(event.currentTarget.value);
+                            }}
                         />
                         <Button variant="outline" mt={25} onClick={pickInputFile}>
                             Choose File
@@ -686,6 +754,14 @@ function Eyewitness() {
                             required
                             style={{ flex: 1 }}
                             {...form.getInputProps("directory")}
+                            onChange={(event) => {
+                                form.getInputProps("directory").onChange?.(event);
+                                setOutputFsValid(false);
+                            }}
+                            onBlur={(event) => {
+                                form.getInputProps("directory").onBlur?.(event);
+                                verifyOutputDirFs(event.currentTarget.value);
+                            }}
                         />
                         <Button variant="outline" mt={25} onClick={pickOutputDirectory}>
                             Choose Folder
@@ -698,7 +774,11 @@ function Eyewitness() {
                         {...form.getInputProps("timeout")}
                     />
                     {SaveOutputToTextFile_v2(output, allowSave, hasSaved, handleSaveComplete)}
-                    <Button type={"submit"} disabled={!areInputsValid(form.values)}>
+                    <Button
+                        type={"submit"}
+                        loading={checkingFs}
+                        disabled={!areInputsValid(form.values) || !inputFsValid || !outputFsValid || checkingFs}
+                    >
                         Scan
                     </Button>
                     {reportPath && !loading && (
