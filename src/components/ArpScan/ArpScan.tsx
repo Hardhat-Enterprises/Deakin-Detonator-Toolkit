@@ -49,6 +49,10 @@ function ARPScan() {
         initialValues: {
             interface: "",
         },
+        validate: {
+            // Treat a spaces-only interface the same as an empty one, so it cannot start a scan (Issue #1930).
+            interface: (value) => (value.trim().length === 0 ? "Network interface is required." : null),
+        },
     });
 
     // Check the availability of all commands in the dependencies array.
@@ -131,7 +135,7 @@ function ARPScan() {
         setAllowSave(false);
 
         // Construct the arguments for the ARPScan command.
-        const args = [`--localnet`, `-I`, values.interface];
+        const args = [`--localnet`, `-I`, values.interface.trim()];
 
         CommandHelper;
         // Execute the ArpScan command via helper method and handle its output or potential errors
