@@ -14,22 +14,49 @@ type InstallationModalProps = {
 };
 
 /**
- * Handles the installation of dependencies.
+ * Handles dependency installation.
  *
- * @param dependencies - An array of dependencies to install.
- * @param setOutput - A function to update the output state.
- * @param setLoading - A function to update the loading state.
+ * @param dependencies - Dependencies that need to be installed.
+ * @param setOutput - Updates the installation console output.
+ * @param setLoading - Controls the installation loading state.
+ * @param setOpened - Controls the installation modal visibility.
  */
 const handleInstall = async (
     dependencies: string[],
     setOutput: React.Dispatch<React.SetStateAction<string>>,
     setLoading: React.Dispatch<React.SetStateAction<boolean>>,
+    setOpened: (value: boolean) => void,
 ) => {
-    // Set the loading state to true. This will display the console output.
+    // Display the installation loading screen.
     setLoading(true);
 
-    // Install the dependencies
-    installDependencies(dependencies, setOutput);
+    try {
+        // Install missing dependencies and verify their availability.
+        const results = await installDependencies(dependencies, setOutput);
+
+        // Check whether every required dependency is available.
+        const allInstalled = results.length > 0 && results.every(Boolean);
+
+        if (allInstalled) {
+            // Close the installation modal when installation succeeds.
+            setOutput((previous) => previous + "\n[SUCCESS] All dependencies are available.");
+
+            setOpened(false);
+        } else {
+            // Keep the modal available so the user can review the problem
+            // or try installing the dependencies again.
+            setOutput((previous) => previous + "\n[ERROR] Some dependencies remain unavailable.");
+        }
+    } catch (error) {
+        // Display installation errors rather than leaving the modal loading.
+        setOutput(
+            (previous) =>
+                previous + `\n[ERROR] Installation failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+    } finally {
+        // Always reset the loading state, even when installation fails.
+        setLoading(false);
+    }
 };
 
 /**
@@ -76,10 +103,13 @@ const InstallationModal: React.FC<InstallationModalProps> = ({
             title={<strong>Component Installation Menu</strong>}
             size={"70%"}
             styles={{
-                content: {
+                // Controls the main modal container.
+                modal: {
                     maxWidth: "90vw",
                     maxHeight: "90vh",
                 },
+
+                // Makes the modal body vertically scrollable when content exceeds its height.
                 body: {
                     maxHeight: "70vh",
                     overflowY: "auto",
@@ -97,7 +127,12 @@ const InstallationModal: React.FC<InstallationModalProps> = ({
                             <br></br> <br></br>
                             Download may appear to freeze. Please do NOT close the window.
                         </text>
-                        <ConsoleWrapper output={output} hideClearButton={true} title={""} />
+                        <ConsoleWrapper
+                            output={output}
+                            hideClearButton={true}
+                            title="Installation Output"
+                            autoScroll={true}
+                        />
                     </Stack>
                 ) : (
                     <Stack>
@@ -120,8 +155,17 @@ const InstallationModal: React.FC<InstallationModalProps> = ({
                                 <Text key={index}>{dependency}</Text>
                             ))}
                         </Text>
-
-                        <Button onClick={() => handleInstall(dependencies, setOutput, setLoading)}>
+                        {/* Keep installation output visible after an installation attempt. */}
+                        {output.trim().length > 0 && (
+                            <ConsoleWrapper
+                                output={output}
+                                hideClearButton={true}
+                                title="Installation Output"
+                                autoScroll={true}
+                            />
+                        )}
+                        {/* Start dependency installation when requested by the user. */}
+                        <Button onClick={() => handleInstall(dependencies, setOutput, setLoading, setOpened)}>
                             Install Component
                         </Button>
                         <Button color="red" onClick={() => setOpened(false)}>
