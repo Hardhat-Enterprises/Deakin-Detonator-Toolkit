@@ -47,6 +47,6 @@ describe("MsfVenom payload required variables (Issue #1877)", () => {
     });
 
     it("maps Linux x86 shell_find_tag to TAG (Issue #1897)", () => {
-    expect(requiredFor("linux/x86", "linux/x86/shell_find_tag")).toEqual(["TAG"]);
+        expect(requiredFor("linux/x86", "linux/x86/shell_find_tag")).toEqual(["TAG"]);
     });
 });
