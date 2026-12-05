@@ -35,6 +35,8 @@ const Arping = () => {
     const [pid, setPid] = useState("");
     const [showAlert, setShowAlert] = useState(true);
     const alertTimeout = useRef<NodeJS.Timeout | null>(null);
+    const submittedInterface = useRef<string>(""); // Tracks the interface entered for the current run (Issue #1893).
+    const interfaceErrorShown = useRef<boolean>(false); // Prevents a duplicate interface-error hint (Issue #1893).
 
     // Component Constants
     const title = "Arping"; // Title for the Arping component.
@@ -103,6 +105,30 @@ const Arping = () => {
      */
     const handleProcessData = useCallback((data: string) => {
         setOutput((prevOutput) => prevOutput + "\n" + data);
+        // Arping prints a cryptic message when the chosen interface is invalid/unavailable, or
+        // when it cannot auto-detect one (e.g. "No matching interface found using getifaddrs()",
+        // "Unable to automatically find interface", libnet/SIOCGIF* "No such device"). Detect
+        // those signatures and append a clear, actionable hint (Issue #1893).
+        if (
+            !interfaceErrorShown.current &&
+            /No matching interface|Unable to automatically find interface|getifaddrs|No such device|Unknown iface|Unknown interface|SIOCGIFHWADDR|SIOCGIFINDEX|libnet_init|not available/i.test(
+                data,
+            )
+        ) {
+            interfaceErrorShown.current = true;
+            const iface = submittedInterface.current;
+            const lead = iface
+                ? `[!] The network interface "${iface}" appears to be invalid or unavailable. `
+                : "[!] Arping could not find a network interface to use automatically. ";
+            setOutput(
+                (prevOutput) =>
+                    prevOutput +
+                    "\n\n" +
+                    lead +
+                    "Set a valid interface in the Network Interface field (run `ip link` or `ifconfig` to list them) and try again. " +
+                    "Common names are eth0, wlan0, or enp3s0.",
+            );
+        }
     }, []);
 
     /**
@@ -151,17 +177,31 @@ const Arping = () => {
             setLoading(false);
             return;
         }
+        // Validate the network interface name (when one is provided) so a malformed entry is
+        // caught here with a clear message instead of a cryptic arping error (Issue #1893).
+        const networkInterface = values.interface.trim();
+        if (networkInterface && !/^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(networkInterface)) {
+            setOutput(
+                `Error: "${values.interface}" is not a valid network interface name. ` +
+                    "Use a name like eth0, wlan0, or enp3s0.",
+            );
+            setLoading(false);
+            return;
+        }
+        // Remember the interface for this run and reset the one-time error hint (Issue #1893).
+        submittedInterface.current = networkInterface;
+        interfaceErrorShown.current = false;
         // Disallow saving until the tool's execution is complete
         setAllowSave(false);
         // Construct arguments for the Arping component command based on form input.
-        let args = [values.targetIP];
+        let args = [values.targetIP.trim()];
 
         if (values.count) {
             args.push("-c", values.count);
         }
 
-        if (values.interface) {
-            args.push("-I", values.interface);
+        if (networkInterface) {
+            args.push("-I", networkInterface);
         }
 
         if (values.verbose) {
