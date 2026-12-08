@@ -258,7 +258,7 @@ function Fping() {
             const trimmedTarget = values.target.trim();
             if (!trimmedTarget) {
                 setLoading(false);
-                setOutput("Error: Please enter at least one target host or IP address.");
+                setOutput("Error: Please enter a target host or IP address.");
                 return;
             }
             args.push(...values.target.trim().split(/\s+/));
@@ -272,7 +272,7 @@ function Fping() {
             }
             args.push("-f", trimmedPath);
         }
-        
+
         // Uses the specified file path of the target list.
         if (checkedFilePath) {
             args.push("-f", values.filePath);
