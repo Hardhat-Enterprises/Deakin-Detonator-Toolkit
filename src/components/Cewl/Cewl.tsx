@@ -23,6 +23,52 @@ interface FormValuesType {
     wordList: string;
 }
 
+// Checks whether the target URL has a valid format.
+const isValidTargetUrl = (value: string): boolean => {
+    const url = value.trim();
+
+    // Reject empty URLs and URLs containing spaces.
+    if (!url || /\s/.test(url) || url.startsWith("//")) {
+        return false;
+    }
+
+    // Add HTTPS if the user did not provide a protocol.
+    const formattedUrl = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+
+    try {
+        const parsedUrl = new URL(formattedUrl);
+        const hostname = parsedUrl.hostname.toLowerCase().replace(/\.$/, "");
+
+        // Only allow HTTP and HTTPS.
+        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+            return false;
+        }
+
+        // Allow localhost.
+        if (hostname === "localhost") {
+            return true;
+        }
+
+        // Check IPv4 addresses.
+        const ipParts = hostname.split(".");
+        if (ipParts.length === 4 && ipParts.every((part) => /^\d{1,3}$/.test(part) && Number(part) <= 255)) {
+            return true;
+        }
+
+        // Check domain names and their extensions.
+        const labels = hostname.split(".");
+        const validLabel = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/i;
+
+        return (
+            labels.length >= 2 &&
+            labels.every((label) => label.length <= 63 && validLabel.test(label)) &&
+            /^[a-z]{2,}$/i.test(labels[labels.length - 1])
+        );
+    } catch {
+        return false;
+    }
+};
+
 /**
  * The Cewl component.
  * @returns The Cewl component.
@@ -37,14 +83,14 @@ const Cewl = () => {
     const [loadingModal, setLoadingModal] = useState(true); // State variable to indicate loading state of the modal.
     const [isCommandAvailable, setIsCommandAvailable] = useState(false); // State variable to check if the command is available.
     const [opened, setOpened] = useState(!isCommandAvailable); // State variable that indicates if the modal is opened.
-    const [authType, setAuthType] = useState(""); // State variable that indicates authentication.
+    const [authType, setAuthType] = useState("No authentication"); // State variable that indicates authentication.
     const [checkedAdvanced, setCheckedAdvanced] = useState(false); // State variable to toggle advanced mode.
     const [checkedNumber, setCheckedNumber] = useState(false); // State variable to include words with numbers.
     const [checkedCount, setCheckedCount] = useState(false); // State variable to show the count for each word found.
     const [checkedEmail, setCheckedEmail] = useState(false); // State variable to include and show email addresses.
     const [checkedLowercase, setCheckedLowercase] = useState(false); // State variable to show only lowercase words.
     const [showAlert, setShowAlert] = useState(true);
-    const alertTimeout = useRef<NodeJS.Timeout | null>(null);
+    const alertTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Component Constants.
     const methods = ["No authentication", "Basic", "Digest"]; // Variable to store authentication methods.
@@ -66,7 +112,7 @@ const Cewl = () => {
     const tutorial = "https://docs.google.com/document/d/1fWamnDM9b1WFo8vU8K4Uj8F4k9qh_hhBgp-XSzDcBaY/edit?usp=sharing"; // Link to the official documentation/tutorial.
     const dependencies = ["ruby", "cewl"]; // Contains the dependencies required by the component.
 
-    // Form hook to handle form input.
+    // Form hook to handle form input and validation.
     let form = useForm({
         initialValues: {
             depth: "",
@@ -76,6 +122,50 @@ const Cewl = () => {
             username: "",
             password: "",
             wordList: "",
+        },
+
+        // Show validation errors while the user types.
+        validateInputOnChange: true,
+
+        // Validate user inputs before running CeWL.
+        validate: {
+            url: (value) => (isValidTargetUrl(value) ? null : "Please enter a valid Target URL."),
+
+            depth: (value) => {
+                // Max Depth is optional.
+                if (!value.trim()) return null;
+
+                // Only allow non-negative whole numbers.
+                return /^\d+$/.test(value) ? null : "Max Depth must be a non-negative whole number.";
+            },
+
+            minLength: (value, values) => {
+                if (!value.trim()) return null;
+
+                if (!/^\d+$/.test(value) || Number(value) > 255) {
+                    return "Min Length must be between 0 and 255.";
+                }
+
+                if (values.maxLength && Number(value) > Number(values.maxLength)) {
+                    return "Min Length cannot be greater than Max Length.";
+                }
+
+                return null;
+            },
+
+            maxLength: (value, values) => {
+                if (!value.trim()) return null;
+
+                if (!/^\d+$/.test(value) || Number(value) > 255) {
+                    return "Max Length must be between 0 and 255.";
+                }
+
+                if (values.minLength && Number(value) < Number(values.minLength)) {
+                    return "Max Length cannot be less than Min Length.";
+                }
+
+                return null;
+            },
         },
     });
 
@@ -234,6 +324,8 @@ const Cewl = () => {
             setAllowSave(true);
         } catch (e: any) {
             setOutput(e.message);
+            // Stop loading if the command fails to start.
+            setLoading(false);
             // Disallow save after the output.
             setAllowSave(false);
         }
@@ -283,12 +375,39 @@ const Cewl = () => {
                             own or have explicit permission to test.
                         </Alert>
                     )}
-
                     <Switch
                         size="md"
                         label="Advanced Mode"
                         checked={checkedAdvanced}
-                        onChange={(e) => setCheckedAdvanced(e.currentTarget.checked)}
+                        onChange={(e) => {
+                            const isAdvanced = e.currentTarget.checked;
+                            setCheckedAdvanced(isAdvanced);
+
+                            // Clear advanced options when switching back to normal mode.
+                            if (!isAdvanced) {
+                                form.setValues({
+                                    depth: "",
+                                    minLength: "",
+                                    maxLength: "",
+                                    username: "",
+                                    password: "",
+                                });
+
+                                // Clear validation errors from advanced fields.
+                                form.clearFieldError("depth");
+                                form.clearFieldError("minLength");
+                                form.clearFieldError("maxLength");
+                                form.clearFieldError("username");
+                                form.clearFieldError("password");
+
+                                // Reset authentication and advanced checkboxes.
+                                setAuthType("No authentication");
+                                setCheckedNumber(false);
+                                setCheckedCount(false);
+                                setCheckedEmail(false);
+                                setCheckedLowercase(false);
+                            }
+                        }}
                     />
                     <TextInput
                         label={"Target URL"}
@@ -306,7 +425,9 @@ const Cewl = () => {
                             <TextInput
                                 label={"Max Depth"}
                                 type="number"
-                                placeholder={"Deafult is set to 2"}
+                                min={0}
+                                step={1}
+                                placeholder={"Default is set to 2"}
                                 {...form.getInputProps("depth")}
                             />
                             <div style={{ display: "flex", alignItems: "center" }}>
@@ -314,6 +435,9 @@ const Cewl = () => {
                                     label={"Min Length"}
                                     placeholder={"0"}
                                     type="number"
+                                    min={0}
+                                    max={255}
+                                    step={1}
                                     style={{ flex: 1 }}
                                     {...form.getInputProps("minLength")}
                                 />
@@ -322,6 +446,9 @@ const Cewl = () => {
                                     label={"Max Length"}
                                     placeholder={"0"}
                                     type="number"
+                                    min={0}
+                                    max={255}
+                                    step={1}
                                     style={{ flex: 1 }}
                                     {...form.getInputProps("maxLength")}
                                 />
