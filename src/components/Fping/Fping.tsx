@@ -253,10 +253,26 @@ function Fping() {
                 args.push("-u");
             }
         }
-        // Takes the input values of the targets and makes an array while trimming the input of extra whitespace.
+        // Takes the input values of the targets and makes an array while trimming the input of extra whitespace and filtering out blank inputs.
         if (!checkedFilePath) {
+            const trimmedTarget = values.target.trim();
+            if (!trimmedTarget) {
+                setLoading(false);
+                setOutput("Error: Please enter at least one target host or IP address.");
+                return;
+            }
             args.push(...values.target.trim().split(/\s+/));
         }
+        else {
+            const trimmedPath = values.filePath.trim();
+            if (!trimmedPath) {
+                setLoading(false);
+                setOutput("Error: Please enter a target file path.");
+                return;
+            }
+            args.push("-f", trimmedPath);
+        }
+        
         // Uses the specified file path of the target list.
         if (checkedFilePath) {
             args.push("-f", values.filePath);
