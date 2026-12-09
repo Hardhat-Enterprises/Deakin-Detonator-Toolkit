@@ -292,7 +292,11 @@ const Sherlock = () => {
             }
 
             // Check each username before execution.
-            if (!username || usernames.some((name) => name.length > MAX_USERNAME_LENGTH)) {
+            if (!username) {
+                throw new Error("Please enter at least one username.");
+            }
+            
+            if (usernames.some((name) => name.length > MAX_USERNAME_LENGTH)) {
                 throw new Error(`Each username must not exceed ${MAX_USERNAME_LENGTH} characters.`);
             }
 
