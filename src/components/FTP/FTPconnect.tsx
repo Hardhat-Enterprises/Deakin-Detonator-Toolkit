@@ -62,34 +62,12 @@ function FTPconnect() {
                     return "IP address or hostname is required.";
                 }
 
-                if (/\s|[/@?#]/.test(host)) {
+                // IR #1936 - Reject whitespace and invalid URL characters.
+                // IR #1936 - If the input contains only numbers and dots,
+                // IR #1936 - ensure it has exactly four non-empty IPv4 octets.
+
+                if (/\s|[/@?#]/.test(host) || (/^[0-9.]+$/.test(host) && !/^\d+(\.\d+){3}$/.test(host))) {
                     return "Enter a valid IP address or hostname.";
-                }
-
-                // IR #1936 - Check whether the input contains only numbers and dots,
-                // IR #1936 - which means it is intended to be an IPv4 address.
-                if (/^[0-9.]+$/.test(host)) {
-                    // IR #1936 - Split the IPv4 address into its individual octets.
-                    const octets = host.split(".");
-
-                    // IR #1936 - An IPv4 address must contain exactly four octets.
-                    // IR #1936 - Reject the address if it does not contain four octets.
-                    if (
-                        octets.length !== 4 ||
-                        // IR #1936 - Check every octet to ensure that it has a valid format
-                        // IR #1936 - and that its numerical value does not exceed 255.
-                        octets.some(
-                            (octet) =>
-                                // IR #1936 - Allow only decimal numbers from 0 to 999,
-                                // IR #1936 - without unnecessary leading zeros.
-                                !/^(0|[1-9]\d{0,2})$/.test(octet) ||
-                                // IR #1936 - Reject any octet greater than the IPv4 maximum of 255.
-                                Number(octet) > 255,
-                        )
-                    ) {
-                        // IR #1936 - Return an error if any IPv4 validation check fails.
-                        return "Enter a valid IP address or hostname.";
-                    }
                 }
                 // IR #1936 - Return null if validation succeeds.
                 return null;
