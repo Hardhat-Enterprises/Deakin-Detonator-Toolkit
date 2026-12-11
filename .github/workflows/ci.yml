@@ -14,6 +14,12 @@ on:
 permissions:
     contents: read
 
+# Cancel older, still-running CI runs on the same branch/PR when a new commit is pushed,
+# so pushing twice in a row doesn't leave two full runs going at once.
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
 jobs:
     # Verify that the dependency manifest and lockfiles are valid before allowing style, test, security and build jobs to begin
     # Dependency setup job
@@ -51,6 +57,7 @@ jobs:
         name: style
         runs-on: ubuntu-latest
         needs: dependencies # Ensure this job only runs after the 'dependencies' job is successful
+        timeout-minutes: 10 # Stop job if it runs longer than 10 minutes
 
         steps:
             - name: checkout code
@@ -85,6 +92,7 @@ jobs:
         name: test
         runs-on: ubuntu-latest
         needs: dependencies # Ensure this job only runs after the 'dependencies' job is successful
+        timeout-minutes: 15 # Stop job if it runs longer than 15 minutes
 
         steps:
             - name: checkout code
@@ -119,6 +127,7 @@ jobs:
         name: security_test
         runs-on: ubuntu-latest
         needs: dependencies # Ensure this job only runs after the 'dependencies' job is successful
+        timeout-minutes: 25 # Stop job if it runs longer than 25 minutes
 
         steps:
             - name: checkout code
@@ -203,6 +212,7 @@ jobs:
         name: build
         runs-on: ubuntu-latest
         needs: dependencies # Ensure this job only runs after the 'dependencies' job is successful
+        timeout-minutes: 15 # Stop job if it runs longer than 15 minutes
 
         steps:
             - name: checkout code
