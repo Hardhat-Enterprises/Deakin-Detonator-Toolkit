@@ -1,6 +1,7 @@
 import { Button, Select, Stack, Switch, TextInput, Alert, Group } from "@mantine/core";
 import { useForm } from "@mantine/form";
 import { useCallback, useState, useEffect, useRef } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { CommandHelper } from "../../utils/CommandHelper";
 import ConsoleWrapper from "../ConsoleWrapper/ConsoleWrapperWithBuiltinOverlay";
 import { RenderComponent } from "../UserGuide/UserGuide";
@@ -21,19 +22,59 @@ interface FormValuesType {
     password: string;
 }
 
+interface BedToolStore {
+    loading: boolean;
+    pid: string;
+    output: string;
+    summary: string;
+    allowSave: boolean;
+    hasSaved: boolean;
+    minimized: boolean;
+}
+
+let bedToolStore: BedToolStore = {
+    loading: false,
+    pid: "",
+    output: "",
+    summary: "",
+    allowSave: false,
+    hasSaved: false,
+    minimized: false,
+};
+
+let bedToolRawOutput = "";
+
+type BedToolStoreListener = () => void;
+const bedToolListeners = new Set<BedToolStoreListener>();
+
+function updateBedToolStore(partial: Partial<BedToolStore>) {
+    bedToolStore = { ...bedToolStore, ...partial };
+    bedToolListeners.forEach((listener) => listener());
+}
+
+function useBedToolStore(): BedToolStore {
+    const [, forceRender] = useState({});
+    useEffect(() => {
+        const listener = () => forceRender({});
+        bedToolListeners.add(listener);
+        return () => {
+            bedToolListeners.delete(listener);
+        };
+    }, []);
+    return bedToolStore;
+}
+
 /**
  * The BEDTool component.
  * @returns The BEDTool component.
  */
 export function BEDTool() {
+    //Persistant Component Variables.
+    const { loading, pid, output, summary, allowSave, hasSaved, minimized } = useBedToolStore();
+
     // Component State Variables.
-    const [loading, setLoading] = useState(false); // State variable to indicate loading state.
-    const [pid, setPid] = useState(""); // State variable to store the process ID of the command execution.
-    const [output, setOutput] = useState(""); // State variable to store the output of the command execution.
     const [selectedPlugin, setSelectedPlugin] = useState(""); // State variable to store the selected plugin.
-    const [allowSave, setAllowSave] = useState(false); // State variable boolean to indicate save state.
-    const [hasSaved, setHasSaved] = useState(false); // State variable boolean to indicate if the save has been saved.
-    const [customConfig, setCustomConfig] = useState(false); // State variable to toggle custom configuration.
+    const [customConfig, setCustomConfig] = useState(false); // State variable to toggle manual network configuration.
     const [isCommandAvailable, setIsCommandAvailable] = useState(false); // State variable to check if the command is available.
     const [opened, setOpened] = useState(!isCommandAvailable); // State variable that indicates if the modal is opened.
     const [loadingModal, setLoadingModal] = useState(true); // State variable to indicate loading state of the modal.
@@ -47,7 +88,7 @@ export function BEDTool() {
     const steps =
         '1. Select a Service: Choose the service to test from the dropdown menu, for instance, "HTTP" to test a web server.\n' +
         '2. Input Required Fields: Fill in the fields that appear based on the selected service. For example, choosing "FTP" will prompt for additional required fields, such as username and password.\n' +
-        "3. Custom Configuration (Optional): Activate 'Custom Configuration' to enter a specific target IP address and port number. If this is not enabled, the tool will default to scanning the local machine.\n" +
+        "3. Manual Network Configuration (Optional): Activate 'Manual Network Configuration' to enter a specific target IP address and port number. If this is not enabled, the tool will default to scanning the local machine.\n" +
         "4. Start Scan: Click the 'Scan' button to begin the evaluation.";
     const sourceLink = "https://www.kali.org/tools/bed/"; // Link to the source documentation.
     const tutorial = "https://hackmd.io/@zee-10/ryfv2IOSWl"; // Link to the official documentation/tutorial.
@@ -131,8 +172,36 @@ export function BEDTool() {
      * @param {string} data - The data received from the child process.
      */
     const handleProcessData = useCallback((data: string) => {
-        setOutput((prevOutput) => prevOutput + "\n" + data); // Append new data to the previous output.
+        bedToolRawOutput += "\n" + data;
+        updateBedToolStore({ output: bedToolStore.output + "\n" + data }); // Append new data to the previous output.
     }, []);
+
+    const getTestCategories = () => {
+        const scanOutput = bedToolRawOutput;
+        const categories: string[] = [];
+
+        if (scanOutput.includes("Buffer overflow testing")) {
+            categories.push("Buffer overflow");
+        }
+
+        if (scanOutput.includes("Formatstring testing")) {
+            categories.push("Format string");
+        }
+
+        if (scanOutput.includes("Unicode testing")) {
+            categories.push("Unicode");
+        }
+
+        if (scanOutput.includes("random number testing")) {
+            categories.push("Random number");
+        }
+
+        if (scanOutput.includes("testing misc strings")) {
+            categories.push("Misc strings");
+        }
+
+        return categories.length > 0 ? categories.join(", ") : `${selectedPlugin} security tests`;
+    };
 
     /**
      * handleProcessTermination: Callback to handle the termination of the child process.
@@ -142,21 +211,43 @@ export function BEDTool() {
      * @param {number} param.code - The exit code of the terminated process.
      * @param {number} param.signal - The signal code indicating how the process was terminated.
      */
+
     const handleProcessTermination = useCallback(
         ({ code, signal }: { code: number; signal: number }) => {
             if (code === 0) {
+                updateBedToolStore({
+                    summary: `Scan Status: Completed
+		Target Connection: Successful
+		Tests Completed: ${getTestCategories()}
+		Potential Vulnerabilities Detected: Not confirmed
+		Findings Count: Not available
+		Full Results: Available in the output panel and exported file`,
+                });
+
                 handleProcessData("\nProcess completed successfully.");
             } else if (signal === 15) {
+                updateBedToolStore({
+                    summary: `Scan Status: Partially Completed
+		Target Connection: Successful
+		Test Categories Observed: ${getTestCategories()}
+		Potential Vulnerabilities Detected: Not confirmed
+		Findings Count: Not available
+		Full Results: Available in the output panel`,
+                });
                 handleProcessData("\nProcess was manually terminated.");
             } else {
                 handleProcessData(`\nProcess terminated with exit code: ${code} and signal code: ${signal}`);
             }
-            setPid(""); // Clear the child process pid reference.
-            setLoading(false); // Cancel the loading overlay.
-            setAllowSave(true); // Allow Saving as the output is finalised.
-            setHasSaved(false);
+
+            updateBedToolStore({
+                pid: "", // Clear the child process pid reference.
+                loading: false, // Cancel the loading overlay.
+                allowSave: true, // Allow Saving as the output is finalised.
+                hasSaved: false,
+                minimized: false, //Un-minimize as result is visible
+            });
         },
-        [handleProcessData]
+        [handleProcessData, selectedPlugin, getTestCategories],
     );
 
     /**
@@ -164,19 +255,37 @@ export function BEDTool() {
      * Sets the hasSaved flag to true and disallows further saving.
      */
     const handleSaveComplete = () => {
-        setHasSaved(true);
-        setAllowSave(false);
+        updateBedToolStore({ hasSaved: true, allowSave: false });
     };
 
     /**
      * onSubmit: Handler function that is triggered when the form is submitted.
-     * It prepares the arguments and initiates the execution of the `bed` command.
+     * It first checks that the target host/port is reachable, then prepares
+     * the arguments and initiates the execution of the `bed` command.
      * @param {FormValuesType} values - An object containing the form input values.
      */
     const onSubmit = (values: FormValuesType) => {
-        setAllowSave(false);
-        setLoading(true);
+        updateBedToolStore({ allowSave: false, loading: true, summary: "", minimized: false });
+        bedToolRawOutput = "";
 
+        invoke<void>("check_target_reachable", {
+            host: values.target,
+            port: parseInt(values.port, 10),
+        })
+            .then(() => {
+                runBed(values);
+            })
+            .catch((err: string) => {
+                updateBedToolStore({ loading: false, output: err });
+            });
+    };
+
+    /**
+     * runBed: Prepares the arguments and initiates execution of the `bed` command.
+     * Only called after the target reachability check passes.
+     * @param {FormValuesType} values - An object containing the form input values.
+     */
+    const runBed = (values: FormValuesType) => {
         const baseArgs = ["-s", values.plugin];
         const conditionalArgs: string[][] = [
             customConfig ? ["-t", values.target, "-p", values.port] : [],
@@ -190,12 +299,10 @@ export function BEDTool() {
 
         CommandHelper.runCommandGetPidAndOutput("bed", args, handleProcessData, handleProcessTermination)
             .then(({ pid, output }) => {
-                setPid(pid);
-                setOutput(output);
+                updateBedToolStore({ pid, output });
             })
             .catch((error) => {
-                setLoading(false);
-                setOutput(`Error: ${error.message}`);
+                updateBedToolStore({ loading: false, output: `Error: ${error.message}` });
             });
     };
 
@@ -203,10 +310,8 @@ export function BEDTool() {
      * Function to clear output and reset save status.
      */
     const clearOutput = useCallback(() => {
-        setOutput("");
-        setHasSaved(false);
-        setAllowSave(false);
-    }, [setOutput]);
+        updateBedToolStore({ output: "", hasSaved: false, allowSave: false });
+    }, []);
 
     /**
      * Handler for selecting a service plugin from the dropdown menu.
@@ -242,7 +347,9 @@ export function BEDTool() {
                             </Button>
                         )}
                     </Group>
-                    {LoadingOverlayAndCancelButton(loading, pid)}
+                    {LoadingOverlayAndCancelButton(loading, pid, minimized, (v) =>
+                        updateBedToolStore({ minimized: v }),
+                    )}
 
                     {showAlert && (
                         <Alert title="Warning: Potential Risks" color="red">
@@ -258,9 +365,15 @@ export function BEDTool() {
                         onChange={(e) => setCustomConfig(e.currentTarget.checked)}
                     />
                     {customConfig && (
-                        <Alert title="Custom Configuration" color="blue" variant="light">
+                        <Alert title="Manual Network Configuration" color="blue" variant="light">
                             Custom IP address and port can now be specified for this scan. Leave these fields blank to
                             use default settings.
+                        </Alert>
+                    )}
+                    {["SMTP", "POP", "IMAP"].includes(selectedPlugin) && (
+                        <Alert title="No TLS Support" color="yellow" variant="light">
+                            BED does not support TLS. Only test this protocol against plain (non-TLS) local or lab
+                            services — not production or TLS-only endpoints.
                         </Alert>
                     )}
                     <Select
@@ -327,7 +440,14 @@ export function BEDTool() {
                         </>
                     )}
                     {SaveOutputToTextFile_v2(output, allowSave, hasSaved, handleSaveComplete)}
-                    <Button type={"submit"}>Scan</Button>
+                    <Button type={"submit"} disabled={loading}>
+                        Scan
+                    </Button>
+                    {summary && (
+                        <Alert title="Vulnerability Summary" color="blue">
+                            <pre style={{ whiteSpace: "pre-wrap", margin: 0 }}>{summary}</pre>
+                        </Alert>
+                    )}
                     <ConsoleWrapper output={output} clearOutputCallback={clearOutput} pid={pid} loading={loading} />
                 </Stack>
             </form>
