@@ -41,7 +41,7 @@ sudo apt-get upgrade -y
 sudo apt autoremove -y
 
 # Clone the Deakin Detonator Toolkit repository and change directory to the directory
-git clone https://github.com/Hardhat-Enterprises/Deakin-Detonator-Toolkit && cd Deakin-Detonator-Toolkit
+git clone -b main https://github.com/Hardhat-Enterprises/Deakin-Detonator-Toolkit && cd Deakin-Detonator-Toolkit
 
 # Install Rust
 curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh -s -- -y
