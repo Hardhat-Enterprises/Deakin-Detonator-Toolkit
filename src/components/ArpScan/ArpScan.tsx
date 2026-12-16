@@ -38,8 +38,10 @@ function ARPScan() {
         "The tool sends out ARP requests and collects responses to build a list of active IP and MAC addresses " +
         "within the network. ARP scanning is often used for network inventory and security assessments."; // Description of the component.
     const steps =
-        "Step 1: Click on the 'Scan' button to start the ARP scan.\n" +
-        "Step 2: View the Output block below to see the results of the scan.\n";
+        "Step 1: Enter the network interface you want to scan (e.g. eth0). Run 'ip a' in a terminal if you're not sure which one to use.\n" +
+        "Step 2: Click the 'Start ARP Scan Tool' button and enter your password when prompted.\n" +
+        "Step 3: View the Output block below to see the IP and MAC addresses of devices found on your local network.\n" +
+        "Step 4: (Optional) Save the output to a text file.\n";
     const sourceLink = "https://www.kali.org/tools/arp-scan/"; // Link to the source code or Kali Tools page.
     const tutorial = "https://docs.google.com/document/d/1M09cBAI6EDJhr6QFjihgYlyoGYI6RGhv/edit"; // Link to the official documentation/tutorial
     const dependencies = ["arp-scan"]; // Dependencies required for the ARPScan tool.
