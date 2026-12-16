@@ -7,17 +7,32 @@ interface ConsoleWrapperProps {
     clearOutputCallback?: () => void;
     hideClearButton?: boolean;
     title?: string;
+    // Automatically scroll to the latest output when enabled.
+    autoScroll?: boolean;
 }
 
-const ConsoleWrapper = ({ output, clearOutputCallback, hideClearButton, title = "Output" }: ConsoleWrapperProps) => {
+const ConsoleWrapper = ({
+    output,
+    clearOutputCallback,
+    hideClearButton,
+    title = "Output",
+    autoScroll = false,
+}: ConsoleWrapperProps) => {
     const outputContainerRef = useRef<HTMLDivElement>(null);
-
+    // Update the console scroll position whenever new output arrives.
     useEffect(() => {
         if (outputContainerRef.current) {
             const element = outputContainerRef.current;
-            element.scrollTop = 0;
+
+            if (autoScroll) {
+                // Automatically move to the newest output.
+                element.scrollTop = element.scrollHeight;
+            } else {
+                // Preserve the existing behaviour for other components.
+                element.scrollTop = 0;
+            }
         }
-    }, [output]);
+    }, [output, autoScroll]);
 
     if (output) {
         return (
