@@ -62,10 +62,14 @@ function FTPconnect() {
                     return "IP address or hostname is required.";
                 }
 
-                if (/\s|[/@?#]/.test(host)) {
+                // IR #1936 - Reject whitespace and invalid URL characters.
+                // IR #1936 - If the input contains only numbers and dots,
+                // IR #1936 - ensure it has exactly four non-empty IPv4 octets.
+
+                if (/\s|[/@?#]/.test(host) || (/^[0-9.]+$/.test(host) && !/^\d+(\.\d+){3}$/.test(host))) {
                     return "Enter a valid IP address or hostname.";
                 }
-
+                // IR #1936 - Return null if validation succeeds.
                 return null;
             },
 
