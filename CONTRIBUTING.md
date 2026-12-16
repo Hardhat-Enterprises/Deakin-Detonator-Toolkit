@@ -7,6 +7,7 @@ This guide describes the expected Git workflow, development environment, validat
 ## Table of Contents
 
 - [Getting Started](#-getting-started)
+- [Branches and Releases](#-branches-and-releases)
 - [How to Contribute](#️-how-to-contribute)
 - [Required Checks](#-required-checks-before-submitting-a-pull-request)
 - [Coding Standards](#️-coding-standards)
@@ -66,10 +67,12 @@ git remote -v
 
 #### New Branch
 
-Return to your local main branch:
+All work starts from the `dev` branch. See [Branches and Releases](#-branches-and-releases) for how changes move from `dev` to a release.
+
+Return to your local dev branch (the first time, create it with `git switch -c dev upstream/dev`):
 
 ```bash
-git switch main
+git switch dev
 ```
 
 Check you have no uncommitted work:
@@ -84,10 +87,10 @@ Fetch the latest changes from upstream:
 git fetch upstream
 ```
 
-Update your local main branch:
+Update your local dev branch:
 
 ```bash
-git merge --ff-only upstream/main
+git merge --ff-only upstream/dev
 ```
 
 Create a new feature branch to work from. Use a short descriptive branch name e.g. `fix/toolname` or `feature/toolname-description`:
@@ -119,10 +122,30 @@ git fetch upstream
 Merge the latest changes from upstream onto your feature branch:
 
 ```bash
-git merge upstream/main
+git merge upstream/dev
 ```
 
 **Resolve any merge conflicts before continuing.**
+
+## 🚦 Branches and Releases
+
+[Top](#table-of-contents)
+
+DDT uses three long-lived branches so changes are tested together before they reach users. The reasoning is recorded in [ADR-0032](documentation/adr/ADR-0032.md).
+
+| Branch    | Purpose                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| `dev`     | Default branch. All feature and fix pull requests go here.                                        |
+| `staging` | Release candidates. Pushing to `staging` builds a pre-release that QA installs and tests.         |
+| `main`    | Production. What users install. A version tag (for example `v0.1.2`) builds the official release. |
+
+How a change reaches users:
+
+1. You open a pull request from your fork into `dev`. Once it passes CI and is approved, a reviewer merges it.
+2. When a set of changes is ready for testing, the DevOps team opens a promotion pull request from `dev` into `staging`. This builds a pre-release.
+3. QA tests the pre-release. Once it is signed off, the DevOps team promotes `staging` into `main` and tags the version.
+
+All three branches are protected: changes need a pull request, an approving review and passing CI checks, and force pushes are blocked. You only ever open pull requests into `dev`. Promotions to `staging` and `main` are handled by the DevOps team.
 
 ## ✍️ How to Contribute
 
@@ -249,7 +272,7 @@ If the branch already has an open pull request associated with it, pushing to th
 
 ### If There is no Open Pull Request
 
-Create a pull request from your feature branch to DDTs `main` branch.
+Create a pull request from your feature branch to DDT's `dev` branch. Pull requests opened against `main` or `staging` will be asked to retarget `dev`.
 
 Within the pull request ensure you clearly describe:
 
@@ -263,7 +286,7 @@ Within the pull request ensure you clearly describe:
 
 [Top](#table-of-contents)
 
-Pull requests targeting `main` or `dev` run the DDT CI workflow.
+Pushes and pull requests to `dev`, `staging` and `main` run the DDT CI workflow.
 
 The workflow validates:
 
