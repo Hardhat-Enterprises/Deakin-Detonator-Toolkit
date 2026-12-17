@@ -76,8 +76,8 @@ const Sherlock = () => {
         "Step 3: View the Output block below to view the results of the tool's execution.";
 
     const sourceLink = "https://www.kali.org/tools/sherlock/";
-
-    const tutorial = "https://drive.google.com/file/d/1AhBbBRT5lKdx3dNz3n-RBGkG4G9xjquE/preview";
+    const tutorial = "https://docs.google.com/document/d/1BFzXIZHen5l-S2Yc0p_frIRI8l3UFcdoklB62XyDq_Q/edit?usp=sharing";
+    const dependencies = ["sherlock"]; // Contains required dependencies
 
     // --------------------------------------------------
     // Form initialization and validation
