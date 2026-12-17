@@ -71,5 +71,5 @@ jobs:
                   tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('v__VERSION__-rc.{0}', github.run_number) }}
                   releaseName: ${{ github.ref_type == 'tag' && 'v__VERSION__' || format('v__VERSION__ release candidate {0}', github.run_number) }}
                   releaseBody: "See the assets to download this version and install."
-                  releaseDraft: ${{ github.ref_type == 'tag' }}
+                  releaseDraft: true
                   prerelease: ${{ github.ref_type != 'tag' }}
