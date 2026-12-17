@@ -2,8 +2,11 @@ name: Release
 
 on:
     push:
+        # staging builds a pre-release for QA, a v* tag on main builds the official release (ADR-0032)
         branches:
-            - "release"
+            - "staging"
+        tags:
+            - "v*"
     workflow_dispatch:
 
 permissions:
@@ -65,8 +68,8 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               with:
                   args: --bundles deb,appimage
-                  tagName: __VERSION__
-                  releaseName: "v__VERSION__"
+                  tagName: ${{ github.ref_type == 'tag' && github.ref_name || format('v__VERSION__-rc.{0}', github.run_number) }}
+                  releaseName: ${{ github.ref_type == 'tag' && 'v__VERSION__' || format('v__VERSION__ release candidate {0}', github.run_number) }}
                   releaseBody: "See the assets to download this version and install."
                   releaseDraft: true
-                  prerelease: false
+                  prerelease: ${{ github.ref_type != 'tag' }}
