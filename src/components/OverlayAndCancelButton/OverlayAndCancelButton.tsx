@@ -1,6 +1,7 @@
-import { LoadingOverlay, Button, Modal } from "@mantine/core";
+import { LoadingOverlay, Button, Modal, Affix, Alert } from "@mantine/core";
 import { CommandHelper } from "../../utils/CommandHelper";
-import { Command } from "@tauri-apps/api/shell";
+import { Command } from "@tauri-apps/plugin-shell";
+import { useState } from "react";
 
 /**
  * Overlay to successfully terminate processes for tools not requiring pkexec
@@ -8,7 +9,12 @@ import { Command } from "@tauri-apps/api/shell";
  * @param pid - The exit code of the terminated process.
  * @returns A Loading Overlay with cancel button
  */
-export function LoadingOverlayAndCancelButton(loading: boolean, pid: string) {
+export function LoadingOverlayAndCancelButton(
+    loading: boolean,
+    pid: string,
+    minimized: boolean = false,
+    setMinimized: (minimized: boolean) => void = () => {},
+) {
     // Sends a SIGTERM signal to gracefully terminate the active process passed as an argument
     const handleCancel = () => {
         if (pid !== null) {
@@ -17,13 +23,25 @@ export function LoadingOverlayAndCancelButton(loading: boolean, pid: string) {
         }
     };
 
+    if (minimized) {
+        return (
+            <Affix position={{ bottom: 20, right: 20 }} zIndex={1500}>
+                <Button color="blue" radius="xl" onClick={() => setMinimized(false)}>
+                    Process running - click to view
+                </Button>
+            </Affix>
+        );
+    }
+
     return (
         <>
             <LoadingOverlay visible={false} overlayBlur={3} style={{ zIndex: 1000, position: "fixed" }} />
             {loading && (
                 <Modal
                     opened={loading}
-                    onClose={() => {}}
+                    onClose={() => {
+                        setMinimized(true);
+                    }}
                     title=""
                     centered
                     withCloseButton={false}
@@ -69,26 +87,80 @@ export function LoadingOverlayAndCancelButtonPkexec(
     // function, you will get a warning, but the function will still work. To avoid getting a warning, simply include emtpy quotation marks in pid2's place. Example:
     // {LoadingOverlayAndCancelButtonPkexec(loading, pid, "", handleProcessData, handleProcessTermination)}
     onData: (data: string) => void,
-    onTermination: ({ code, signal }: { code: number; signal: number }) => void
+    onTermination: ({ code, signal }: { code: number; signal: number }) => void,
+    killSignal: string = "-2",
 ) {
-    // Sends a SIGINT signal to gracefully terminate the active process passed as an argument
-    const handleCancel = () => {
+    return (
+        <>
+            {loading && (
+                <PkexecCancellationOverlay
+                    key={`${pid}:${pid2}`}
+                    loading={loading}
+                    pid={pid}
+                    pid2={pid2}
+                    killSignal={killSignal}
+                />
+            )}
+        </>
+    );
+}
+
+type PkexecCancellationOverlayProps = {
+    loading: boolean;
+    pid: string;
+    pid2: string;
+    killSignal: string;
+};
+
+function PkexecCancellationOverlay({ loading, pid, pid2, killSignal }: PkexecCancellationOverlayProps) {
+    const [cancelError, setCancelError] = useState("");
+    const [cancelling, setCancelling] = useState(false);
+
+    // Sends a privileged SIGINT signal to gracefully terminate the active root-owned process.
+    // arpspoof is spawned via pkexec, so it is owned by root - an unprivileged `kill` here
+    // silently fails and leaves the process running, so `kill` itself must also go through pkexec.
+    const isValidPid = (value: string) => value !== null && value !== undefined && value.trim() !== "";
+
+    const handleCancel = async () => {
+        setCancelError("");
+        setCancelling(true);
+
         try {
-            //Run termination command if pid is found
-            if (pid !== null) {
-                const args = [`-2`, pid];
-                CommandHelper.runCommand("kill", args);
+            const pids = [pid, pid2].filter(isValidPid);
+
+            if (pids.length === 0) {
+                setCancelError("No valid process ID is available for cancellation.");
+                return;
             }
-            if (pid2 !== null) {
-                const args = ["-2", pid2];
-                CommandHelper.runCommand("kill", args);
-            } else {
-                //Throws error if failed to get process ID for termination
-                throw new Error("Error: Failed to get process ID ");
+
+            let cancellationFailed = false;
+
+            for (const processId of pids) {
+                const result = await new Command("pkexec", ["kill", killSignal, processId]).execute();
+
+                if (result.code === 126) {
+                    setCancelError("Authentication was cancelled. The process may still be running. Please try again.");
+                    return;
+                }
+
+                if (result.code === 127) {
+                    setCancelError("Authorisation or cancellation failed. The process may still be running.");
+                    return;
+                }
+
+                if (result.code !== 0) {
+                    cancellationFailed = true;
+                }
             }
-        } catch (e) {
-            //Throws an error if exception happens in the cancel process
-            throw e;
+
+            if (cancellationFailed) {
+                setCancelError("Unable to cancel one or more processes. Please try again.");
+            }
+        } catch (error) {
+            console.error("Failed to terminate process:", error);
+            setCancelError("An error occurred while attempting to cancel the process.");
+        } finally {
+            setCancelling(false);
         }
     };
 
@@ -109,12 +181,19 @@ export function LoadingOverlayAndCancelButtonPkexec(
                     size="lg"
                 >
                     <p style={{ fontSize: "18px", textAlign: "center" }}>
-                        The process is running.You can cancel it below:
+                        The process is running. You can cancel it below:
                     </p>
+
+                    {cancelError && (
+                        <Alert color="orange" title="Cancellation unsuccessful" role="alert">
+                            {cancelError}
+                        </Alert>
+                    )}
                     <Button
                         variant="outline"
                         color="red"
                         onClick={handleCancel}
+                        loading={cancelling}
                         size="xl"
                         fullWidth
                         style={{ marginTop: "20px" }}

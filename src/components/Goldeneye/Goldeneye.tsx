@@ -51,6 +51,7 @@ const Goldeneye = () => {
     const sourceLink = "https://www.kali.org/tools/goldeneye/"; // Link to the source code (or Kali Tools).
     const tutorial = "https://docs.google.com/document/d/1ZJzgzzECVu2s2T4SrH-e-Xiqon08LJq3amBwjPrD5ww/edit?usp=sharing"; // Link to the official documentation/tutorial.
     const dependencies = ["python3"]; // Contains the dependencies required by the component.
+    const scriptPath = "exploits/Goldeneye/goldeneye.py";
     const dosHttpMethod = ["get", "post", "random"]; //Contains types of dosHttpMethod available
     const sslCheckStatus = ["Yes", "No"]; //Contains selection for form value sslCheckStatus
 
@@ -59,10 +60,26 @@ const Goldeneye = () => {
         initialValues: {
             url: "",
             userAgent: "",
-            worker: 0,
-            sockets: 0,
+            worker: "",
+            sockets: "",
             method: "",
             sslCheck: "",
+        },
+        validate: {
+            worker: (value) => {
+                const str = String(value).trim();
+                if (str === "") return "Number of workers is required";
+                if (!/^\d+$/.test(str)) return "Workers must be a positive whole number";
+                if (parseInt(str, 10) < 1) return "Workers must be at least 1";
+                return null;
+            },
+            sockets: (value) => {
+                const str = String(value).trim();
+                if (str === "") return "Number of sockets is required";
+                if (!/^\d+$/.test(str)) return "Sockets must be a positive whole number";
+                if (parseInt(str, 10) < 1) return "Sockets must be at least 1";
+                return null;
+            },
         },
     });
 
@@ -123,7 +140,7 @@ const Goldeneye = () => {
             setAllowSave(true);
             setHasSaved(false);
         },
-        [handleProcessData]
+        [handleProcessData],
     );
 
     /**
@@ -148,10 +165,10 @@ const Goldeneye = () => {
         setLoading(true);
 
         // Construct arguments for the goldeneye command based on form input
-        const args = [`/home/kali/Deakin-Detonator-Toolkit/src-tauri/exploits/Goldeneye/goldeneye.py`, `${values.url}`];
+        const args = [scriptPath, `${values.url}`];
         values.userAgent ? args.push(`-u`, `${values.userAgent}`) : undefined;
-        values.worker ? args.push(`-w`, `${values.worker}`) : undefined;
-        values.sockets ? args.push(`-s`, `${values.sockets}`) : undefined;
+        args.push(`-w`, `${values.worker}`);
+        args.push(`-s`, `${values.sockets}`);
         selectedMethod ? args.push(`-m`, selectedMethod) : undefined;
         selectedSslCheck === "No" ? args.push(`-n`) : undefined;
 
@@ -161,13 +178,13 @@ const Goldeneye = () => {
                 "python3",
                 args,
                 handleProcessData,
-                handleProcessTermination
+                handleProcessTermination,
             );
 
             // Update the UI with the results from the executed command
             setPid(result.pid);
             setOutput(result.output);
-            console.log(pid);
+            console.log(result.pid);
         } catch (e: any) {
             // Display any errors encountered during command execution
             setOutput(e.message);
