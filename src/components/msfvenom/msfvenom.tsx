@@ -22,6 +22,7 @@ interface FormValuesType {
     user: string;
     pass: string;
     text: string;
+    tag: string;
     url: string;
     cmd: string;
     dll: string;
@@ -129,7 +130,7 @@ export const payloadRequiredVariables = [
         ["LHOST", "LPORT"],
         ["LPORT"],
         ["CMD"],
-        ["LHOST", "LPORT"],
+        ["TAG"],
         ["USER", "PASS"],
         ["FILE", "MODE"],
         ["PATH"],
@@ -176,6 +177,7 @@ const PayloadGenerator = () => {
             user: "",
             pass: "",
             text: "",
+            tag: "",
             url: "",
             cmd: "",
             dll: "",
@@ -484,6 +486,9 @@ const PayloadGenerator = () => {
                                     placeholder="Enter TEXT eg Hellow World"
                                     {...form.getInputProps("text")}
                                 />
+                            )}
+                            {requiredVariables.includes("TAG") && (
+                                <TextInput label="TAG" placeholder="Enter TAG" {...form.getInputProps("tag")} />
                             )}
                             {requiredVariables.includes("URL") && (
                                 <TextInput
