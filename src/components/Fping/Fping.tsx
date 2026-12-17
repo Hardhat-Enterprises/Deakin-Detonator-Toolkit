@@ -262,8 +262,7 @@ function Fping() {
                 return;
             }
             args.push(...values.target.trim().split(/\s+/));
-        }
-        else {
+        } else {
             const trimmedPath = values.filePath.trim();
             if (!trimmedPath) {
                 setLoading(false);
