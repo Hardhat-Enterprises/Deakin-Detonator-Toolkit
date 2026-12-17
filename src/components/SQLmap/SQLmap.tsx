@@ -97,12 +97,10 @@ function SQLmap() {
         "Step 1: Provide the target database URL or IP to analyse for vulnerabilities.\n" +
         "Step 2: Start the process.\n" +
         "Step 3: Review the output for further analysis.\n";
-
-    const sourceLink = "https://github.com/sqlmapproject/sqlmap";
-
-    const tutorial = "https://docs.google.com/document/d/1O0yp3_vazO2UsnUBcbSyeuYJXq9x7Vcsjjsfw_LLhEc/edit?usp=sharing";
-
-    const dependencies = ["sqlmap"];
+    const sourceLink = "https://github.com/sqlmapproject/sqlmap"; // Link to the source code
+    const tutorial =
+        "https://docs.google.com/document/d/1CqxVDNGUw1LTVkB0dgsE9xiyzJksLZ3Jh1u_UGb0N0A/edit?pli=1&tab=t.0#heading=h.ytpj5ebu7b6l"; // Link to the official documentation/tutorial
+    const dependencies = ["sqlmap"]; // Contains the dependencies required by the component.
 
     // Form hook to handle form input
     const form = useForm<FormValuesType>({

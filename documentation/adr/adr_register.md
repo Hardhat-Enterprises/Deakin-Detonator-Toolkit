@@ -32,4 +32,4 @@
 | 0029   | -empty-                                                                                       | -           |
 | 0030   | Remove CrackMapExec from the Toolkit                                                          | APPROVED    |
 | 0031   | -empty-                                                                                       | -           |
-| 0032   | -empty-                                                                                       | -           |
+| 0032   | Three-stage branch workflow (dev, staging, main)                                              | W-I-P       |
