@@ -85,10 +85,6 @@ jobs:
             # Run the style check
             - name: run style check
               run: yarn run style
-
-            # Temporary QA test for TC-06
-            - name: Verify job timeout enforcement
-              run: sleep 660
     # General tests
     # Run the automated test suite after dependency validation
     test:
