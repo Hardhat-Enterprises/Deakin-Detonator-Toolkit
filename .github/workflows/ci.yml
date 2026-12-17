@@ -1,14 +1,14 @@
 # GitHub Actions Workflow for CI/CD Pipeline
-# This workflow is triggered on pushes and pull requests to the 'main' and 'dev' branches.
+# This workflow is triggered on pushes and pull requests to the 'main', 'staging' and 'dev' branches.
 # This project uses Yarn 3 through Corepack. Each Node.js enables Corepack before installing dependencies so the Yarn version declared in package.json is used consistently in development and CI.
 
 name: CI
 
 on:
     push:
-        branches: [main, dev] # Triggers the workflow on PUSHES to 'main' and 'dev'
+        branches: [main, staging, dev] # Triggers the workflow on PUSHES to 'main', 'staging' and 'dev'
     pull_request:
-        branches: [main, dev] # Triggers the workflow on PULL REQUESTS targeting 'main' and 'dev'
+        branches: [main, staging, dev] # Triggers the workflow on PULL REQUESTS targeting 'main', 'staging' and 'dev'
 
 # Jobs only require read access to repository contents
 permissions:
