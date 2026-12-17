@@ -40,8 +40,6 @@ export const CommandHelper = {
         onTermination: ({ code, signal }: { code: number; signal: number }) => void,
     ): Promise<{ pid: string; output: string }> {
         const command = new Command(commandString, args);
-        const handle: Child = await command.spawn();
-        const pid = handle.pid.toString();
 
         let stdout = "";
         let stderr = "";
@@ -61,21 +59,17 @@ export const CommandHelper = {
             });
         }
 
-        return new Promise<{ pid: string; output: string }>((resolve, reject) => {
-            command.on("close", ({ code, signal }: { code: number; signal: number }) => {
-                if (pid !== undefined) {
-                    onTermination({ code, signal });
-                    resolve({ pid: pid, output: `${stdout}\n${stderr}` });
-                } else {
-                    reject(new Error("Failed to get process PID."));
-                }
-            });
-            if (pid !== undefined) {
-                resolve({ pid: pid, output: `$ ${commandString} ${args.join(" ")}\n\n${stdout}\n${stderr}` });
-            } else {
-                reject(new Error("Failed to get process PID."));
-            }
+        command.on("close", ({ code, signal }: { code: number; signal: number }) => {
+            onTermination({ code, signal });
         });
+
+        const handle: Child = await command.spawn();
+        const pid = handle.pid.toString();
+
+        return {
+            pid: pid,
+            output: `$ ${commandString} ${args.join(" ")}\n\n${stdout}\n${stderr}`,
+        };
     },
     /**
      * Implementation note, known bug, and limitations:

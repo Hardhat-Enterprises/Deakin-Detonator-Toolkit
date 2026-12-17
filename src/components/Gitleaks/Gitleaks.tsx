@@ -175,27 +175,32 @@ function Gitleaks() {
         // Combine the base arguments and additional arguments.
         const args = [...baseArgs, ...additionalArgs];
 
+        // Initialise the output before starting the process.
+        setOutput(`$ gitleaks ${args.join(" ")}\n`);
+        setPid("");
+
+        // Track whether the process terminates during initialisation.
+        let hasTerminated = false;
+
         try {
-            // Execute the Gitleaks command using the CommandHelper utility.
-            // Pass the command name, arguments, and callback functions for handling process data and termination.
-            const { pid, output } = await CommandHelper.runCommandGetPidAndOutput(
+            const { pid } = await CommandHelper.runCommandGetPidAndOutput(
                 "gitleaks",
                 args,
                 handleProcessData,
-                handleProcessTermination,
+                (termination) => {
+                    hasTerminated = true;
+                    handleProcessTermination(termination);
+                },
             );
 
-            // Update the state with the process ID and initial output.
-            setPid(pid);
-            setOutput(output);
+            // Only store the PID if the process is still running.
+            if (!hasTerminated) {
+                setPid(pid);
+            }
         } catch (error: any) {
-            // If an error occurs during command execution, display the error message.
             setOutput(`Error: ${error.message}`);
-
-            // Set the loading state to false since the process failed.
+            setPid("");
             setLoading(false);
-
-            // Allow saving the output (which includes the error message) to a file.
             setAllowSave(true);
         }
     };
