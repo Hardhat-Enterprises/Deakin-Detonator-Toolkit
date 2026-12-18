@@ -64,18 +64,21 @@ Select the operating system on which your project is running. This will provide 
 
 ## Step 11: Configure `sonar-project.properties`
 
-Create a `sonar-project.properties` file in the root directory of your project. In this file, include the following details, ensuring to update the token generated in Step 8:
+Create a `sonar-project.properties` file in the root directory of your project with the following details:
 
 ```properties
 sonar.projectKey=your_project_key
 sonar.projectName=your_project_name
-sonar.login=your_generated_token
 sonar.host.url=your localhosturl
 ```
 
 ## Step 12: Run the SonarQube Scan
 
-Navigate to the project directory in the terminal and run the command provided by SonarQube in Step 10. This will initiate the Sonar scan.
+Navigate to the project directory in the terminal and run the scan, passing in the token generated in Step 8:
+
+```bash
+sonar-scanner -Dsonar.token=your_generated_token
+```
 
 ## Step 13: View Scan Results
 
