@@ -13,19 +13,13 @@
         "tauri": "tauri",
         "style": "prettier --check .",
         "style:fix": "prettier --write .",
-        "prepare": "husky install",
         "test": "vitest",
         "coverage": "vitest run --coverage",
         "update": "node cd_scripts/update.mjs",
         "docs:tools": "node scripts/generate-tools-doc.mjs",
         "versions:sync": "node scripts/sync-versions.mjs",
-        "versions:check": "node scripts/sync-versions.mjs --check"
-    },
-    "link-staged": {
-        "*{tsx,css}": [
-            "prettier --write",
-            "git add"
-        ]
+        "versions:check": "node scripts/sync-versions.mjs --check",
+        "postinstall": "husky"
     },
     "dependencies": {
         "@actions/github": "8.0.1",
