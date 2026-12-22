@@ -50,10 +50,7 @@ interface GithubIssueCreated {
     htmlUrl: string;
 }
 
-export default function ContactMaintenanceModal({
-    opened,
-    onClose,
-}: ContactMaintenanceModalProps) {
+export default function ContactMaintenanceModal({ opened, onClose }: ContactMaintenanceModalProps) {
     const [issueType, setIssueType] = useState<IssueType | null>(null);
     const [previewMode, setPreviewMode] = useState(false);
 
@@ -63,8 +60,7 @@ export default function ContactMaintenanceModal({
     const [priority, setPriority] = useState<string | null>(null);
     const [categories, setCategories] = useState("");
 
-    const [githubAuthStatus, setGithubAuthStatus] =
-        useState<GithubAuthStatus | null>(null);
+    const [githubAuthStatus, setGithubAuthStatus] = useState<GithubAuthStatus | null>(null);
     const [authLoading, setAuthLoading] = useState(false);
     const [authError, setAuthError] = useState<string | null>(null);
     const [authMessage, setAuthMessage] = useState<string | null>(null);
@@ -73,12 +69,9 @@ export default function ContactMaintenanceModal({
 
     const [submitting, setSubmitting] = useState(false);
     const [submissionError, setSubmissionError] = useState<string | null>(null);
-    const [createdIssue, setCreatedIssue] =
-        useState<GithubIssueCreated | null>(null);
+    const [createdIssue, setCreatedIssue] = useState<GithubIssueCreated | null>(null);
 
-    const githubUsername = githubAuthStatus?.authenticated
-        ? githubAuthStatus.username
-        : null;
+    const githubUsername = githubAuthStatus?.authenticated ? githubAuthStatus.username : null;
 
     // Check the saved GitHub session whenever the modal opens.
     useEffect(() => {
@@ -91,9 +84,7 @@ export default function ContactMaintenanceModal({
             setAuthError(null);
 
             try {
-                const status = await invoke<GithubAuthStatus>(
-                    "get_github_auth_status"
-                );
+                const status = await invoke<GithubAuthStatus>("get_github_auth_status");
 
                 if (active) setGithubAuthStatus(status);
             } catch (error: unknown) {
@@ -119,9 +110,7 @@ export default function ContactMaintenanceModal({
             setAuthMessage("Verification code copied to clipboard.");
         } catch {
             setCodeCopied(false);
-            setAuthMessage(
-                "Automatic copying failed. Use the Copy Code button below."
-            );
+            setAuthMessage("Automatic copying failed. Use the Copy Code button below.");
         }
     };
 
@@ -134,23 +123,17 @@ export default function ContactMaintenanceModal({
         setAuthMessage(null);
 
         try {
-            const result = await invoke<DeviceFlowStart>(
-                "start_github_device_flow"
-            );
+            const result = await invoke<DeviceFlowStart>("start_github_device_flow");
 
             setDeviceFlow(result);
             setCodeCopied(false);
             await copyVerificationCode(result.userCode);
-            setAuthMessage(
-                "Enter the verification code on GitHub to authorise DDT."
-            );
+            setAuthMessage("Enter the verification code on GitHub to authorise DDT.");
 
             try {
                 await open(result.verificationUri);
             } catch {
-                setAuthError(
-                    "Could not open your browser automatically. Use the GitHub verification link below."
-                );
+                setAuthError("Could not open your browser automatically. Use the GitHub verification link below.");
             }
         } catch (error: unknown) {
             setAuthError(String(error));
@@ -168,9 +151,7 @@ export default function ContactMaintenanceModal({
 
         const pollGithub = async () => {
             try {
-                const result = await invoke<DeviceFlowPoll>(
-                    "poll_github_device_flow"
-                );
+                const result = await invoke<DeviceFlowPoll>("poll_github_device_flow");
 
                 if (cancelled) return;
 
@@ -187,35 +168,22 @@ export default function ContactMaintenanceModal({
                 }
 
                 if (result.status === "expired" || result.status === "denied") {
-                    setAuthError(
-                        result.message ||
-                            "GitHub authorisation was not completed."
-                    );
+                    setAuthError(result.message || "GitHub authorisation was not completed.");
                     setDeviceFlow(null);
                     return;
                 }
 
                 if (result.status !== "pending") {
-                    setAuthError(
-                        result.message ||
-                            "Unexpected GitHub authentication response."
-                    );
+                    setAuthError(result.message || "Unexpected GitHub authentication response.");
                     setDeviceFlow(null);
                     return;
                 }
 
                 if (result.message) setAuthMessage(result.message);
 
-                const nextInterval = Math.max(
-                    result.retryAfterSeconds ?? deviceFlow.interval,
-                    deviceFlow.interval,
-                    1
-                );
+                const nextInterval = Math.max(result.retryAfterSeconds ?? deviceFlow.interval, deviceFlow.interval, 1);
 
-                timer = setTimeout(
-                    () => void pollGithub(),
-                    nextInterval * 1000
-                );
+                timer = setTimeout(() => void pollGithub(), nextInterval * 1000);
             } catch (error: unknown) {
                 if (cancelled) return;
 
@@ -225,10 +193,7 @@ export default function ContactMaintenanceModal({
             }
         };
 
-        timer = setTimeout(
-            () => void pollGithub(),
-            Math.max(deviceFlow.interval, 1) * 1000
-        );
+        timer = setTimeout(() => void pollGithub(), Math.max(deviceFlow.interval, 1) * 1000);
 
         return () => {
             cancelled = true;
@@ -295,28 +260,15 @@ export default function ContactMaintenanceModal({
     };
 
     const isFormComplete = () => {
-        if (
-            !githubAuthStatus?.authenticated ||
-            !issueType ||
-            submitting ||
-            createdIssue
-        ) {
+        if (!githubAuthStatus?.authenticated || !issueType || submitting || createdIssue) {
             return false;
         }
 
         if (issueType === "bug") {
-            return (
-                title.trim() !== "" &&
-                description.trim() !== "" &&
-                steps.trim() !== ""
-            );
+            return title.trim() !== "" && description.trim() !== "" && steps.trim() !== "";
         }
 
-        return (
-            title.trim() !== "" &&
-            description.trim() !== "" &&
-            categories.trim() !== ""
-        );
+        return title.trim() !== "" && description.trim() !== "" && categories.trim() !== "";
     };
 
     const getIssueTitle = () => {
@@ -337,12 +289,7 @@ export default function ContactMaintenanceModal({
     const getIssueBody = () => {
         switch (issueType) {
             case "bug":
-                return [
-                    "## What Happened?",
-                    description.trim(),
-                    "## Steps to Reproduce",
-                    steps.trim(),
-                ].join("\n\n");
+                return ["## What Happened?", description.trim(), "## Steps to Reproduce", steps.trim()].join("\n\n");
             case "feature":
                 return [
                     "## Priority",
@@ -382,14 +329,11 @@ export default function ContactMaintenanceModal({
         setSubmissionError(null);
 
         try {
-            const result = await invoke<GithubIssueCreated>(
-                "create_github_issue",
-                {
-                    title: getIssueTitle(),
-                    body: getIssueBody(),
-                    labels: getIssueLabels(),
-                }
-            );
+            const result = await invoke<GithubIssueCreated>("create_github_issue", {
+                title: getIssueTitle(),
+                body: getIssueBody(),
+                labels: getIssueLabels(),
+            });
 
             setCreatedIssue(result);
         } catch (error: unknown) {
@@ -400,12 +344,7 @@ export default function ContactMaintenanceModal({
     };
 
     return (
-        <Modal
-            opened={opened}
-            onClose={handleClose}
-            title="Contact Maintenance"
-            size="lg"
-        >
+        <Modal opened={opened} onClose={handleClose} title="Contact Maintenance" size="lg">
             <Stack>
                 <Paper withBorder p="md" radius="md">
                     <Stack spacing="xs">
@@ -437,9 +376,7 @@ export default function ContactMaintenanceModal({
                             </>
                         ) : deviceFlow ? (
                             <>
-                                <Text size="sm">
-                                    Complete GitHub authorisation to connect your account.
-                                </Text>
+                                <Text size="sm">Complete GitHub authorisation to connect your account.</Text>
                                 <Paper withBorder p="md" radius="md">
                                     <Stack spacing="sm">
                                         <Text size="sm" weight={600} align="center">
@@ -452,9 +389,7 @@ export default function ContactMaintenanceModal({
                                             fullWidth
                                             variant={codeCopied ? "filled" : "light"}
                                             color={codeCopied ? "green" : undefined}
-                                            onClick={() =>
-                                                void copyVerificationCode(deviceFlow.userCode)
-                                            }
+                                            onClick={() => void copyVerificationCode(deviceFlow.userCode)}
                                         >
                                             {codeCopied ? "Copied to Clipboard" : "Copy Code"}
                                         </Button>
@@ -463,7 +398,7 @@ export default function ContactMaintenanceModal({
                                             variant="light"
                                             onClick={() =>
                                                 open(deviceFlow.verificationUri).catch((error) =>
-                                                    setAuthError(String(error))
+                                                    setAuthError(String(error)),
                                                 )
                                             }
                                         >
@@ -474,12 +409,7 @@ export default function ContactMaintenanceModal({
                                         </Text>
                                     </Stack>
                                 </Paper>
-                                <Button
-                                    size="xs"
-                                    variant="default"
-                                    color="red"
-                                    onClick={handleCancelSignIn}
-                                >
+                                <Button size="xs" variant="default" color="red" onClick={handleCancelSignIn}>
                                     Cancel sign-in
                                 </Button>
                             </>
@@ -488,11 +418,7 @@ export default function ContactMaintenanceModal({
                                 <Text size="sm" color="dimmed">
                                     Sign in with GitHub to submit issues directly from DDT.
                                 </Text>
-                                <Button
-                                    size="sm"
-                                    onClick={handleGithubSignIn}
-                                    loading={authLoading}
-                                >
+                                <Button size="sm" onClick={handleGithubSignIn} loading={authLoading}>
                                     Sign in with GitHub
                                 </Button>
                             </>
@@ -530,9 +456,7 @@ export default function ContactMaintenanceModal({
 
                         {issueType === "bug" && (
                             <>
-                                <Text size="sm">
-                                    Thanks for taking the time to fill out this bug report!
-                                </Text>
+                                <Text size="sm">Thanks for taking the time to fill out this bug report!</Text>
                                 <TextInput
                                     label="Name of Bug"
                                     description="Bug name?"
@@ -564,9 +488,7 @@ export default function ContactMaintenanceModal({
 
                         {issueType === "improvement" && (
                             <>
-                                <Text size="sm">
-                                    Thanks for taking the time to fill out this Improvement Request!
-                                </Text>
+                                <Text size="sm">Thanks for taking the time to fill out this Improvement Request!</Text>
                                 <TextInput
                                     label="Short name for suggested Improvement"
                                     description="Improvement description"
@@ -609,9 +531,7 @@ export default function ContactMaintenanceModal({
 
                         {issueType === "feature" && (
                             <>
-                                <Text size="sm">
-                                    Thanks for taking the time to fill out this Feature Request!
-                                </Text>
+                                <Text size="sm">Thanks for taking the time to fill out this Feature Request!</Text>
                                 <TextInput
                                     label="Name of Feature"
                                     description="Feature name?"
@@ -654,18 +574,20 @@ export default function ContactMaintenanceModal({
                 ) : (
                     <Stack spacing="md">
                         <div>
-                            <Text weight={700} size="xl">Issue Preview</Text>
+                            <Text weight={700} size="xl">
+                                Issue Preview
+                            </Text>
                             <Text size="sm" color="dimmed">
                                 Review how your issue will appear before submitting it to GitHub.
                             </Text>
                         </div>
                         <Paper withBorder p="md" radius="md">
-                            <Text weight={700} size="lg">{getIssueTitle()}</Text>
+                            <Text weight={700} size="lg">
+                                {getIssueTitle()}
+                            </Text>
                             <Divider my="md" />
                             <TypographyStylesProvider>
-                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                    {getIssueBody()}
-                                </ReactMarkdown>
+                                <ReactMarkdown remarkPlugins={[remarkGfm]}>{getIssueBody()}</ReactMarkdown>
                             </TypographyStylesProvider>
                         </Paper>
                     </Stack>
@@ -691,9 +613,7 @@ export default function ContactMaintenanceModal({
                                 size="sm"
                                 onClick={() => {
                                     void open(createdIssue.htmlUrl).catch((error) => {
-                                        setSubmissionError(
-                                            `Could not open GitHub issue: ${String(error)}`
-                                        );
+                                        setSubmissionError(`Could not open GitHub issue: ${String(error)}`);
                                     });
                                 }}
                             >
@@ -707,11 +627,7 @@ export default function ContactMaintenanceModal({
                     <Button
                         variant="default"
                         onClick={() => setPreviewMode(!previewMode)}
-                        disabled={
-                            !issueType ||
-                            !!createdIssue ||
-                            !githubAuthStatus?.authenticated
-                        }
+                        disabled={!issueType || !!createdIssue || !githubAuthStatus?.authenticated}
                     >
                         {previewMode ? "Edit" : "Preview"}
                     </Button>
@@ -719,11 +635,7 @@ export default function ContactMaintenanceModal({
                         <Button variant="default" onClick={handleClose}>
                             Cancel
                         </Button>
-                        <Button
-                            onClick={handleSubmit}
-                            loading={submitting}
-                            disabled={!isFormComplete()}
-                        >
+                        <Button onClick={handleSubmit} loading={submitting} disabled={!isFormComplete()}>
                             {createdIssue ? "Submitted" : "Submit"}
                         </Button>
                     </Group>

@@ -6,13 +6,8 @@
 mod github_auth;
 
 use github_auth::{
-    cancel_github_device_flow,
-    create_github_issue,
-    get_github_auth_status,
-    logout_github,
-    poll_github_device_flow,
-    start_github_device_flow,
-    GithubAuthState,
+    cancel_github_device_flow, create_github_issue, get_github_auth_status, logout_github,
+    poll_github_device_flow, start_github_device_flow, GithubAuthState,
 };
 
 mod file_handler;
@@ -53,7 +48,6 @@ fn main() {
             save_file,
             fetch_hacker_news,
             check_target_reachable,
-
             // GitHub authentication commands
             start_github_device_flow,
             poll_github_device_flow,

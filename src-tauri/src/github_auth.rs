@@ -183,10 +183,7 @@ pub async fn start_github_device_flow(
     let response = http_client()
         .post(DEVICE_CODE_URL)
         .header("Accept", "application/json")
-        .form(&[
-            ("client_id", GITHUB_CLIENT_ID),
-            ("scope", "offline_access"),
-        ])
+        .form(&[("client_id", GITHUB_CLIENT_ID), ("scope", "offline_access")])
         .send()
         .await
         .map_err(|e| format!("Could not contact GitHub: {e}"))?;
@@ -332,9 +329,7 @@ pub async fn poll_github_device_flow(
                 });
             }
             _ => {
-                let message = data
-                    .error_description
-                    .unwrap_or_else(|| error.to_string());
+                let message = data.error_description.unwrap_or_else(|| error.to_string());
                 *slot = None;
                 return Err(format!("GitHub authentication failed: {message}"));
             }
@@ -347,9 +342,7 @@ pub async fn poll_github_device_flow(
     let refresh_token = data
         .refresh_token
         .ok_or("GitHub did not return a refresh token. Check token expiration settings.")?;
-    let expires_in = data
-        .expires_in
-        .unwrap_or(DEFAULT_ACCESS_TOKEN_LIFETIME);
+    let expires_in = data.expires_in.unwrap_or(DEFAULT_ACCESS_TOKEN_LIFETIME);
     let refresh_expires_in = data
         .refresh_token_expires_in
         .unwrap_or(DEFAULT_REFRESH_TOKEN_LIFETIME);
@@ -378,9 +371,7 @@ pub async fn poll_github_device_flow(
 
 // Discard an unfinished Device Flow request.
 #[tauri::command]
-pub async fn cancel_github_device_flow(
-    state: State<'_, GithubAuthState>,
-) -> Result<(), String> {
+pub async fn cancel_github_device_flow(state: State<'_, GithubAuthState>) -> Result<(), String> {
     *state.pending.lock().await = None;
     Ok(())
 }
@@ -410,13 +401,9 @@ async fn get_github_username(token: &str) -> Result<String, String> {
 }
 
 // Refresh expired access tokens while preserving the rotating refresh token.
-async fn get_valid_tokens(
-    state: &GithubAuthState,
-) -> Result<StoredTokens, String> {
+async fn get_valid_tokens(state: &GithubAuthState) -> Result<StoredTokens, String> {
     let _refresh_guard = state.refresh_lock.lock().await;
-    let mut tokens = load_tokens()
-        .await?
-        .ok_or("Not signed in to GitHub.")?;
+    let mut tokens = load_tokens().await?.ok_or("Not signed in to GitHub.")?;
 
     let now = unix_time();
     if tokens.access_expires_at > now + 120 {
@@ -459,10 +446,7 @@ async fn get_valid_tokens(
     tokens.refresh_token = data.refresh_token.unwrap_or(tokens.refresh_token);
 
     let now = unix_time();
-    tokens.access_expires_at = now
-        + data
-            .expires_in
-            .unwrap_or(DEFAULT_ACCESS_TOKEN_LIFETIME);
+    tokens.access_expires_at = now + data.expires_in.unwrap_or(DEFAULT_ACCESS_TOKEN_LIFETIME);
     tokens.refresh_expires_at = now
         + data
             .refresh_token_expires_in
@@ -483,29 +467,23 @@ pub async fn get_github_auth_status(
             username: Some(tokens.username),
             message: None,
         }),
-        Err(error) if error == "Not signed in to GitHub." => {
-            Ok(GithubAuthStatus {
-                authenticated: false,
-                username: None,
-                message: Some(error),
-            })
-        }
-        Err(error) if error.contains("session expired") => {
-            Ok(GithubAuthStatus {
-                authenticated: false,
-                username: None,
-                message: Some(error),
-            })
-        }
+        Err(error) if error == "Not signed in to GitHub." => Ok(GithubAuthStatus {
+            authenticated: false,
+            username: None,
+            message: Some(error),
+        }),
+        Err(error) if error.contains("session expired") => Ok(GithubAuthStatus {
+            authenticated: false,
+            username: None,
+            message: Some(error),
+        }),
         Err(error) => Err(error),
     }
 }
 
 // Sign out and remove the stored GitHub credentials.
 #[tauri::command]
-pub async fn logout_github(
-    state: State<'_, GithubAuthState>,
-) -> Result<(), String> {
+pub async fn logout_github(state: State<'_, GithubAuthState>) -> Result<(), String> {
     *state.pending.lock().await = None;
     delete_tokens().await
 }
@@ -555,10 +533,7 @@ pub async fn create_github_issue(
         "labels": unique_labels,
     });
 
-    let issues_url = format!(
-        "https://api.github.com/repos/{}/issues",
-        GITHUB_REPOSITORY
-    );
+    let issues_url = format!("https://api.github.com/repos/{}/issues", GITHUB_REPOSITORY);
 
     let response = http_client()
         .post(&issues_url)
