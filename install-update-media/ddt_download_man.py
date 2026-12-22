@@ -233,9 +233,14 @@ def installProc(targetDir):
     subprocess.run(['./update_path.sh'], cwd = sourcePathDir, check=True) #This is needed as it allows for the installer to set the path. It's kind of uggers but it
     #this updates both Mise and Rust
 
-    
-    runStep(['sudo', 'corepack', 'enable']) #enables corepack for yarn to do its magic. This is related to nodejs
-    installedByDDT.append('corepack')
+    # logging.info('Enabling corepack using mise')
+    # subprocess.run(['mise', 'exec', '--', 'corepack', 'enable'], cwd = targetDir, check=True)
+    #This uses this because mise SUCKS
+
+
+    # runStep(['corepack', 'enable'], 'running corepack enable') #enables corepack for yarn to do its magic. This is related to nodejs
+    # installedByDDT.append('corepack')
+    #Demoted form sudo to user 
 
     try:
         logging.info(f"Running: yarn install via --immutable") #runStep(["yarn", "install", "--immutable"], "installing yarn") #the yarn.lock is in the target directory
