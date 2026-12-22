@@ -150,7 +150,10 @@ def miseConfiguration():
         #handle http errors
 
         #This is for MISE
-        with urllib.request.urlopen(MISE_URL) as miseResponse:
+        #MISE requires that it isn't authored by a python 3.12 terminal
+        miseReq = urllib.request.Request("https://mise.run", headers={'User-Agent': 'curl/8.0'})
+        logging.info(r"URL Requested as User-Agent 'curl/8.0', due to automated blocking rules at mise.run...")
+        with urllib.request.urlopen(miseReq) as miseResponse:
             miseScript = miseResponse.read()
         subprocess.run(['sh'], input=miseScript, check=True)
 
