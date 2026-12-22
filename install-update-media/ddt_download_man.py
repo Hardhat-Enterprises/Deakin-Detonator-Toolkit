@@ -41,6 +41,8 @@ import configparser
 #       - os.path.isfile()
 #       - os.path.islink()
 
+#TODO: Need to also change it so that rust checks the compiler and not just rustc
+
 #NOTE: If I MOVE the python script to the DDT directory itself once its started i get MUCH better path tracking and means that i can uninstall much easier
 
 #These provide the javascript and rust code thats needed for the application, not the
@@ -48,14 +50,16 @@ import configparser
 pkgVersions = [
     'libgtk-3-dev', #NOTE:this gets called libgtk-3-dev:amd64 in the manifest (which is dumb as rocks), gotta deal with it
     'libsoup-3.0-dev', #NOTE: also gets called that with libsoup-3.0-dev:amd64
-    'libwebkit2gtk-4.1-dev', #NOTE: this stays the same
-    'nodejs', #the application uses nodejs pretty extensively #this also stays the same
-    'pkgconf', #needed for ssl and libraries for cryptographic stuff used by some tools NOTE: This gets called pkgconf:amd64
-    'npm' #pretty sure npm is used for corepack which is used for yarn. Just gets called NPM
+    'libwebkit2gtk-4.1-dev', #NOTE: this stays the same, #the application uses nodejs pretty extensively #this also stays the same
+    'pkgconf', #needed for ssl and libraries for cryptographic stuff used by some tools NOTE: This gets called pkgconf:amd64#pretty sure npm is used for corepack which is used for yarn. Just gets called NPM
 ]
+
+#'nodejs' taken nodejs out of the apt installed packages, instead using mise
+#'npm' is now managed by mise 
 
 #global & const variables
 RUST_URL = "https://sh.rustup.rs"
+MISE_URL = "https://mise.run"
 #GIT_REPO = 'https://github.com/Hardhat-Enterprises/Deakin-Detonator-Toolkit' 
 GIT_REPO = 'https://github.com/Hardhat-Enterprises/Deakin-Detonator-Toolkit'
 #ideally, you shouldn't have to switch anything here, might add in repo switching functionality
@@ -89,7 +93,7 @@ def usrInput(message):
             logging.warning('Invalid entry. Must be (y/n)...')
 
 
-def rustConfiguration(targetDir):
+def rustConfiguration():
     if shutil.which("rustc"):
         logging.info('previous installation of rust found...')
         rustVers = subprocess.run(['rustc', '-vV'], capture_output=True, text=True, check=True).stdout #this is not using runstep as it needs to grab something out of it
@@ -113,18 +117,9 @@ def rustConfiguration(targetDir):
         subprocess.run(["sh", "-s", "--", "-y", "--profile", "minimal"], input=script, check=True) #sh -s -- -y --profile minimal" 
         #i will have to pin to the same rust version that brian uses in his modification
         
-        
         #This is a little brittle and doesn't consider if the rust was installed under a different user, cargo_home has been customised,
         #The rust installation is managed outside the standard home directory
-
         os.environ["PATH"] = f"{os.path.join(homeDir, '.cargo', 'bin')}:{os.environ['PATH']}" #.cargo/env is the shell helper script. This makes the path the first
-        
-        sourcePathDir = os.path.join(targetDir, 'install-update-media')
-        sourcePath = os.path.join(sourcePathDir, 'update_path.sh')
-        runStep(['sudo', 'chmod', '+x', sourcePath], "Adding executable permissions to the path updater")
-        subprocess.run(['./update_path.sh'], cwd = sourcePathDir, check=True) #This is needed as it allows for the installer to set the path. It's kind of uggers but it
-        #should work
-
         
         if shutil.which("rustc") is None:
             logging.critical('Rust installation failed exiting...')
@@ -132,7 +127,45 @@ def rustConfiguration(targetDir):
         
         logging.info(f'Verified rustc at: {shutil.which("rustc")}. Rust successfully installed')
 
-    
+
+
+def miseConfiguration():
+    if shutil.which("mise"):
+        logging.info('previous installation of mise found...')
+        #need to migrate for mise
+        #rustVers = subprocess.run(['rustc', '-vV'], capture_output=True, text=True, check=True).stdout #this is not using runstep as it needs to grab something out of it
+        #key, vers = rustVers.split(":", 1) #this grabs it out
+        #vers = vers.strip()
+        #this needs reworking to make sure it actually finds the version properly. Not needed currently #IGNORE
+
+        logging.critical('This feature is not implemented yet')
+        raise NotImplementedError ('This feature is not implemented yet')
+        #need to implement script according to the centralised environment management system. Not ready until that is completed
+        
+    #installing rust process
+    if shutil.which('mise') is None:
+        logging.info('Installing mise with with the mise installer')
+        
+        #add network timeout
+        #handle http errors
+
+        #This is for MISE
+        with urllib.request.urlopen(MISE_URL) as miseResponse:
+            miseScript = miseResponse.read()
+        subprocess.run(['sh'], input=miseScript, check=True)
+
+
+        #This updates the path for the current terminal
+        os.environ["PATH"] = f"{os.path.join(homeDir, '.local', 'bin')}:{os.environ['PATH']}" #.cargo/env is the shell helper script. This makes the path the first
+        os.environ["PATH"] = f"{os.path.join(homeDir, '.local', 'share', 'mise', 'shims')}:{os.environ['PATH']}" #adding the shims for anything mise installs
+        
+        
+        if shutil.which("mise") is None:
+            logging.critical('Mise installation failed exiting...')
+            raise RuntimeError ('Mise not found...')
+        
+        logging.info(f'Verified mise at: {shutil.which("mise")}. Mise successfully installed')
+
 #TODO: Make the installation process more graceful when handling previous installations.
 
 #main install process that is run with the flag
@@ -181,9 +214,23 @@ def installProc(targetDir):
     installedByDDT = list(installASet - installBSet)
 
     #this configures rust
-    rustConfiguration(targetDir)
+    rustConfiguration()
     installedByDDT.append('rustc') #need to specify version, and also make sure that when a user installs the updated rust it isn't counted as part of the manifest
 
+    miseConfiguration()
+    installedByDDT.append('mise')
+
+    subprocess.run(['mise', 'install'], cwd=targetDir, check=True)
+    #runStep(['mise', 'install'])
+    
+    #pulled this from the rust and mise config
+    sourcePathDir = os.path.join(targetDir, 'install-update-media')
+    sourcePath = os.path.join(sourcePathDir, 'update_path.sh')
+    runStep(['sudo', 'chmod', '+x', sourcePath], "Adding executable permissions to the path updater")
+    subprocess.run(['./update_path.sh'], cwd = sourcePathDir, check=True) #This is needed as it allows for the installer to set the path. It's kind of uggers but it
+    #this updates both Mise and Rust
+
+    
     runStep(['sudo', 'corepack', 'enable']) #enables corepack for yarn to do its magic. This is related to nodejs
     installedByDDT.append('corepack')
 
