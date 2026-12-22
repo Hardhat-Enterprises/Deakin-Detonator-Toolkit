@@ -11,6 +11,15 @@ import json
 import configparser
 
 # TODO:
+# 1. Reuse existing mise installations.
+# 2. Fix the manifest, including the empty entry.
+# 3. Bring the uninstaller into alignment with mise.
+# 4. Handle incomplete installations and allow recovery.
+# 5. Explicitly configure Yarn inline dependency build output.
+# 6. Improve path and OS detection.
+# 7. Need to rework the uninstaller
+
+
 #Critical
 # - Reinstallation is currently impossible after a successful installation
 # - Existing rust installation prevents installation
@@ -52,7 +61,7 @@ pkgVersions = [
     'libsoup-3.0-dev', #NOTE: also gets called that with libsoup-3.0-dev:amd64
     'libwebkit2gtk-4.1-dev', #NOTE: this stays the same, #the application uses nodejs pretty extensively #this also stays the same
     'pkgconf',#needed for ssl and libraries for cryptographic stuff used by some tools NOTE: This gets called pkgconf:amd64
-    'libssl-dev', 
+    'libssl-dev', #This needs to be installed after the removal of the nodejs installer
 ]
 
 #'nodejs' taken nodejs out of the apt installed packages, instead using mise
@@ -92,46 +101,10 @@ def usrInput(message):
         else:
             logging.warning('Invalid entry. Must be (y/n)...')
 
-
-# def rustConfiguration():
-#     if shutil.which("rustc"):
-#         logging.info('previous installation of rust found...')
-#         rustVers = subprocess.run(['rustc', '-vV'], capture_output=True, text=True, check=True).stdout #this is not using runstep as it needs to grab something out of it
-#         key, vers = rustVers.split(":", 1) #this grabs it out
-#         vers = vers.strip()
-#         #this needs reworking to make sure it actually finds the version properly. Not needed currently #IGNORE
-
-#         logging.critical('This feature is not implemented yet')
-#         raise NotImplementedError ('This feature is not implemented yet')
-#         #need to implement script according to the centralised environment management system. Not ready until that is completed
-        
-#     #installing rust process
-#     if shutil.which('rustc') is None:
-#         logging.info('Installing rust with rustup...')
-
-#         #add network timeout
-#         #handle http errors
-
-#         with urllib.request.urlopen(RUST_URL) as response: #rustCmd="curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf |
-#             script = response.read()
-#         subprocess.run(["sh", "-s", "--", "-y", "--profile", "minimal"], input=script, check=True) #sh -s -- -y --profile minimal" 
-#         #i will have to pin to the same rust version that brian uses in his modification
-        
-#         #This is a little brittle and doesn't consider if the rust was installed under a different user, cargo_home has been customised,
-#         #The rust installation is managed outside the standard home directory
-#         os.environ["PATH"] = f"{os.path.join(homeDir, '.cargo', 'bin')}:{os.environ['PATH']}" #.cargo/env is the shell helper script. This makes the path the first
-        
-#         if shutil.which("rustc") is None:
-#             logging.critical('Rust installation failed exiting...')
-#             raise RuntimeError ('Rust compiler not found. Likely due to rustup error...')
-        
-#         logging.info(f'Verified rustc at: {shutil.which("rustc")}. Rust successfully installed')
-
-
-
 def miseConfiguration():
     if shutil.which("mise"):
         logging.info('previous installation of mise found...')
+        
         #need to migrate for mise
         #rustVers = subprocess.run(['rustc', '-vV'], capture_output=True, text=True, check=True).stdout #this is not using runstep as it needs to grab something out of it
         #key, vers = rustVers.split(":", 1) #this grabs it out
@@ -145,12 +118,11 @@ def miseConfiguration():
     #installing rust process
     if shutil.which('mise') is None:
         logging.info('Installing mise with with the mise installer')
-        
         #add network timeout
         #handle http errors
 
-        #This is for MISE
-        #MISE requires that it isn't authored by a python 3.12 terminal
+
+        #MISE website requires that it isn't authored by a python 3.12 terminal
         miseReq = urllib.request.Request("https://mise.run", headers={'User-Agent': 'curl/8.0'})
         logging.info(r"URL Requested as User-Agent 'curl/8.0', due to automated blocking rules at mise.run...")
         with urllib.request.urlopen(miseReq) as miseResponse:
@@ -325,14 +297,14 @@ def uninstallProc(deleteDirTarg):
         'corepack' : False
     }
 
-    #logic for checking rust. Might need to add files as the installer is in a terminal with no proper path. But when closed should work
-    if shutil.which('rustc'):
-        if ('rustc' in installedSet):
-            removalDict["rustc"] = True
-        else:
-            logging.info('Rust detected, but not part of the manifest...')
-    elif shutil.which('rustc') is None:
-        logging.info('Rust not detected on the machine...')
+    # #logic for checking rust. Might need to add files as the installer is in a terminal with no proper path. But when closed should work
+    # if shutil.which('rustc'):
+    #     if ('rustc' in installedSet):
+    #         removalDict["rustc"] = True
+    #     else:
+    #         logging.info('Rust detected, but not part of the manifest...')
+    # elif shutil.which('rustc') is None:
+    #     logging.info('Rust not detected on the machine...')
 
 
 
