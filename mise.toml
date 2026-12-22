@@ -1,6 +1,7 @@
 [tools]
 node = "20.0.0"
 npm = "9.2.0"
+rust = { version = "1.99.1", profile = "minimal"}
 
 [settings.node]
 corepack = true

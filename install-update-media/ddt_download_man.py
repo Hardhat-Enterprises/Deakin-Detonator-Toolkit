@@ -51,7 +51,8 @@ pkgVersions = [
     'libgtk-3-dev', #NOTE:this gets called libgtk-3-dev:amd64 in the manifest (which is dumb as rocks), gotta deal with it
     'libsoup-3.0-dev', #NOTE: also gets called that with libsoup-3.0-dev:amd64
     'libwebkit2gtk-4.1-dev', #NOTE: this stays the same, #the application uses nodejs pretty extensively #this also stays the same
-    'pkgconf', #needed for ssl and libraries for cryptographic stuff used by some tools NOTE: This gets called pkgconf:amd64#pretty sure npm is used for corepack which is used for yarn. Just gets called NPM
+    'pkgconf',#needed for ssl and libraries for cryptographic stuff used by some tools NOTE: This gets called pkgconf:amd64
+    'libssl-dev', 
 ]
 
 #'nodejs' taken nodejs out of the apt installed packages, instead using mise
@@ -88,44 +89,43 @@ def usrInput(message):
                    
         elif (usrInput == "n"):
             return False
-        
         else:
             logging.warning('Invalid entry. Must be (y/n)...')
 
 
-def rustConfiguration():
-    if shutil.which("rustc"):
-        logging.info('previous installation of rust found...')
-        rustVers = subprocess.run(['rustc', '-vV'], capture_output=True, text=True, check=True).stdout #this is not using runstep as it needs to grab something out of it
-        key, vers = rustVers.split(":", 1) #this grabs it out
-        vers = vers.strip()
-        #this needs reworking to make sure it actually finds the version properly. Not needed currently #IGNORE
+# def rustConfiguration():
+#     if shutil.which("rustc"):
+#         logging.info('previous installation of rust found...')
+#         rustVers = subprocess.run(['rustc', '-vV'], capture_output=True, text=True, check=True).stdout #this is not using runstep as it needs to grab something out of it
+#         key, vers = rustVers.split(":", 1) #this grabs it out
+#         vers = vers.strip()
+#         #this needs reworking to make sure it actually finds the version properly. Not needed currently #IGNORE
 
-        logging.critical('This feature is not implemented yet')
-        raise NotImplementedError ('This feature is not implemented yet')
-        #need to implement script according to the centralised environment management system. Not ready until that is completed
+#         logging.critical('This feature is not implemented yet')
+#         raise NotImplementedError ('This feature is not implemented yet')
+#         #need to implement script according to the centralised environment management system. Not ready until that is completed
         
-    #installing rust process
-    if shutil.which('rustc') is None:
-        logging.info('Installing rust with rustup...')
+#     #installing rust process
+#     if shutil.which('rustc') is None:
+#         logging.info('Installing rust with rustup...')
 
-        #add network timeout
-        #handle http errors
+#         #add network timeout
+#         #handle http errors
 
-        with urllib.request.urlopen(RUST_URL) as response: #rustCmd="curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf |
-            script = response.read()
-        subprocess.run(["sh", "-s", "--", "-y", "--profile", "minimal"], input=script, check=True) #sh -s -- -y --profile minimal" 
-        #i will have to pin to the same rust version that brian uses in his modification
+#         with urllib.request.urlopen(RUST_URL) as response: #rustCmd="curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf |
+#             script = response.read()
+#         subprocess.run(["sh", "-s", "--", "-y", "--profile", "minimal"], input=script, check=True) #sh -s -- -y --profile minimal" 
+#         #i will have to pin to the same rust version that brian uses in his modification
         
-        #This is a little brittle and doesn't consider if the rust was installed under a different user, cargo_home has been customised,
-        #The rust installation is managed outside the standard home directory
-        os.environ["PATH"] = f"{os.path.join(homeDir, '.cargo', 'bin')}:{os.environ['PATH']}" #.cargo/env is the shell helper script. This makes the path the first
+#         #This is a little brittle and doesn't consider if the rust was installed under a different user, cargo_home has been customised,
+#         #The rust installation is managed outside the standard home directory
+#         os.environ["PATH"] = f"{os.path.join(homeDir, '.cargo', 'bin')}:{os.environ['PATH']}" #.cargo/env is the shell helper script. This makes the path the first
         
-        if shutil.which("rustc") is None:
-            logging.critical('Rust installation failed exiting...')
-            raise RuntimeError ('Rust compiler not found. Likely due to rustup error...')
+#         if shutil.which("rustc") is None:
+#             logging.critical('Rust installation failed exiting...')
+#             raise RuntimeError ('Rust compiler not found. Likely due to rustup error...')
         
-        logging.info(f'Verified rustc at: {shutil.which("rustc")}. Rust successfully installed')
+#         logging.info(f'Verified rustc at: {shutil.which("rustc")}. Rust successfully installed')
 
 
 
@@ -217,14 +217,17 @@ def installProc(targetDir):
     installedByDDT = list(installASet - installBSet)
 
     #this configures rust
-    rustConfiguration()
-    installedByDDT.append('rustc') #need to specify version, and also make sure that when a user installs the updated rust it isn't counted as part of the manifest
+    # rustConfiguration()
+    #installedByDDT.append('rustc') #need to specify version, and also make sure that when a user installs the updated rust it isn't counted as part of the manifest
+    #No longer needed due to the management of rust through mise
 
     miseConfiguration()
     installedByDDT.append('mise')
 
     subprocess.run(['mise', 'install'], cwd=targetDir, check=True)
     #runStep(['mise', 'install'])
+    installedByDDT.append('')
+
     
     #pulled this from the rust and mise config
     sourcePathDir = os.path.join(targetDir, 'install-update-media')
@@ -244,7 +247,7 @@ def installProc(targetDir):
 
     try:
         logging.info(f"Running: yarn install via --immutable") #runStep(["yarn", "install", "--immutable"], "installing yarn") #the yarn.lock is in the target directory
-        subprocess.run(['yarn', 'install', '--immutable'], cwd = targetDir,check=True)
+        subprocess.run(['yarn', 'install', '--immutable'], cwd = targetDir, check=True)
         #not appending as not removing
         #this needs to use subprocess due to the fact that i want to specify the directory where the yarn.lock file is although this may need to run inside the thing.
     
