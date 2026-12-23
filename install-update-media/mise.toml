@@ -5,3 +5,4 @@ rust = { version = "1.99.1", profile = "minimal"}
 
 [settings.node]
 corepack = true
+shims.fallback_to_installed = true

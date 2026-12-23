@@ -39,15 +39,12 @@ import configparser
 #       - os.path.islink()
 
 
-
-
 #These provide the javascript and rust code thats needed for the application, not the
 #System-level C libraries, header files and compilers
 pkgVersions = [
     'libgtk-3-dev', #NOTE:this gets called libgtk-3-dev in the manifest (which is dumb as rocks), gotta deal with it
     'libsoup-3.0-dev', #NOTE: also gets called that with libsoup-3.0-dev
     'libwebkit2gtk-4.1-dev', #NOTE: this stays the same, #the application uses nodejs pretty extensively 
-    
     'pkgconf', #needed for ssl and libraries for cryptographic stuff used by some tools NOTE: This gets called pkgconf
     'libssl-dev', #This needs to be installed after the removal of the nodejs installer
 ]
@@ -222,7 +219,8 @@ def installProc(targetDir):
 
     try:
         logging.info(f"Running: yarn install via --immutable") #runStep(["yarn", "install", "--immutable"], "installing yarn") #the yarn.lock is in the target directory
-        subprocess.run(['yarn', 'install', '--immutable'], cwd = targetDir, check=True)
+        subprocess.run(['yarn', 'install', '--immutable'], cwd = installerCompDir, check=True)
+        subprocess.run(['yarn', 'build'], cwd = installerCompDir, check=True) #This was changed to seperate the two
         #this needs to use subprocess due to the fact that i want to specify the directory where the yarn.lock file is although this may need to run inside the thing.
     
     except subprocess.CalledProcessError:
@@ -402,9 +400,8 @@ try:
     elif (args.install and not args.uninstall):
         logging.info('Starting install')
         installProc(targetDir)
-        logging.info(f"Running: yarn via tauri dev") #runStep(["yarn", "install", "--immutable"], "installing yarn") #the yarn.lock is in the target directory
-        subprocess.run(["yarn", "run", "tauri", "dev"], cwd = targetDir, check=True) #Once the user closes the application they also have to close the terminal which
-        #solves the issue of paths and shit
+        logging.info(f"Running: yarn via tauri dev")
+        subprocess.run(["yarn", "run", "tauri", "dev"], cwd = targetDir, check=True) #Once the user closes the application they also have to close the terminal which solves the issue of paths and shit
     
     elif (args.uninstall and not args.install and args.path):
         if (os.path.isdir(args.path) and os.path.exists(os.path.join(args.path, 'install-update-media', 'start-ddt.sh'))): #once the folder is called media manager this will need to be updated
