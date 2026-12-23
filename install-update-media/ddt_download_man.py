@@ -197,8 +197,8 @@ def installProc(targetDir):
     installBeforeSet = set(beforeAptCache.splitlines())
 
     #installing apt packages
-    for pkg in pkgVersions:
-        runStep(["sudo", "apt-get", "install", "-y", pkg], f"installing {pkg}")
+    # for pkg in pkgVersions:
+    #     runStep(["sudo", "apt-get", "install", "-y", pkg], f"installing {pkg}")
 
     #manifest creation and comparison against previously found packages
     installManAfter=subprocess.run(["dpkg-query", "-W", "-f=${Package}\n"], capture_output=True, text=True, check=True).stdout
@@ -226,6 +226,8 @@ def installProc(targetDir):
     except subprocess.CalledProcessError:
         logging.critical(f"Failed at yarn install --immutable") #need to establish what package is actually containing corepack and yarn. Not the current focus of this installer
         raise
+
+    sys.exit()
     #This also might have to check to cargo.toml files. Not 100 percent sure
 
     logging.info('Creating a symlink between the two folders')    

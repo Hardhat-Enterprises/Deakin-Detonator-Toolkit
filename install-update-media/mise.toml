@@ -3,6 +3,8 @@ node = "20.0.0"
 npm = "9.2.0"
 rust = { version = "1.99.1", profile = "minimal"}
 
+[settings]
+shims.fallback_to_installed = true
+
 [settings.node]
 corepack = true
-shims.fallback_to_installed = true
