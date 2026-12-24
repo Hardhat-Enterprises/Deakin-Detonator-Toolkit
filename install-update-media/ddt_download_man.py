@@ -113,7 +113,7 @@ def miseConfiguration():
         #TODO: Add controls to control the version of the Mise script
 
         #This updates the path for the current terminal
-        os.environ["PATH"] = f"{os.path.join(homeDir, '.local', 'bin')}:{os.environ['PATH']}" #.cargo/env is the shell helper script. This makes the path the first
+        os.environ["PATH"] = f"{os.path.join(homeDir, '.local', 'bin')}:{os.environ['PATH']}"
         os.environ["PATH"] = f"{os.path.join(homeDir, '.local', 'share', 'mise', 'shims')}:{os.environ['PATH']}" #adding the shims for anything mise installs
         
         
@@ -218,9 +218,11 @@ def installProc(targetDir):
     subprocess.run(['mise', 'install'], cwd=targetDir, check=True) #installs the processes within the DDT folder (pulling from mise.toml)
     #NOTE: There shouldn't be any need to add the individual programs to the log as this is done through mise automatically (allowing for easy uninstall too)
 
-
-    runStep(['sudo', 'chmod', '+x', updateEnvPath], "Adding executable permissions to the path updater")
-    subprocess.run(['./update_path.sh'], cwd = installerCompDir, check=True)
+    runStep(['eval', '"$(mise activate zsh --shims)"'], 'Activating the shims for future sessions')
+    runStep(['eval', '"$(mise activate zsh)"'], 'Activating the mise program for better functionality')
+    
+    #runStep(['sudo', 'chmod', '+x', updateEnvPath], "Adding executable permissions to the path updater")
+    #subprocess.run(['./update_path.sh'], cwd = installerCompDir, check=True)
     #FIXME: This currently doesn't work as intended. Additionally rust was removed
 
     try:
