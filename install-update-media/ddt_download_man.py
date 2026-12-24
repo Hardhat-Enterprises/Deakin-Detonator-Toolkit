@@ -17,9 +17,11 @@ import configparser
 # 2. Improve path and OS detection.
 # 6. Handle incomplete installations and allow recovery.
 
+
 #Critical
 # - Reinstallation is currently impossible after a successful installation
 # - The current program doesnt ACTUALLY establish if the OS is kali.
+# - DO NOT delete dictionary entries while iterating
 
 #Minor
 # - Uninstallation can stop halfway through
@@ -166,6 +168,9 @@ def installProc(targetDir):
 
 
     #Paths used in the program
+    rustTomlDir = os.path.join(targetDir, 'src-tauri')
+    rustTomlPath = os.path.join(rustTomlDir, 'Cargo.toml')
+
     installerCompDir = os.path.join(targetDir, 'install-update-media')
     updateEnvPath = os.path.join(installerCompDir, 'update_path.sh')
     startScriptPath = os.path.join(installerCompDir, 'start-ddt.sh')
@@ -210,7 +215,7 @@ def installProc(targetDir):
     miseConfiguration()
     installedByDDT.append('mise')
 
-    subprocess.run(['mise', 'install'], cwd=installerCompDir, check=True) #installs the processes within the DDT folder (pulling from mise.toml)
+    subprocess.run(['mise', 'install'], cwd=targetDir, check=True) #installs the processes within the DDT folder (pulling from mise.toml)
     #NOTE: There shouldn't be any need to add the individual programs to the log as this is done through mise automatically (allowing for easy uninstall too)
 
 
@@ -220,10 +225,11 @@ def installProc(targetDir):
 
     try:
         logging.info(f"Running: yarn install via --immutable") #runStep(["yarn", "install", "--immutable"], "installing yarn") #the yarn.lock is in the target directory
-        subprocess.run(['yarn', 'install', '--immutable'], cwd = installerCompDir, check=True)
-        #runStep(['cargo', 'build'], 'Bulding the backend')
-        #subprocess.run(['yarn', 'build'], cwd = installerCompDir, check=True) #This was changed to seperate the two
-        #this needs to use subprocess due to the fact that i want to specify the directory where the yarn.lock file is although this may need to run inside the thing.
+        subprocess.run(['yarn', 'install', '--immutable'], cwd = targetDir, check=True)
+        
+        logging.info(f'Running: Cargo build --no-default-features')
+        subprocess.run(['cargo', 'build', '--no-default-features', '--manifest-path', rustTomlPath], cwd=targetDir, check=True)
+
     
     except subprocess.CalledProcessError:
         logging.critical(f"Failed at yarn install --immutable") #need to establish what package is actually containing corepack and yarn. Not the current focus of this installer
@@ -362,6 +368,7 @@ try:
     #All of the paths used here
     workingDir = os.getcwd()
     targetDir = os.path.join(workingDir, "Deakin-Detonator-Toolkit")
+    
     loggingPath = os.path.join(homeDir, "ddt-logs")
     logFile = os.path.join(loggingPath, "installation.log")
     
@@ -405,8 +412,7 @@ try:
         logging.info('Starting install')
         installProc(targetDir)
         logging.info(f"Running: yarn via tauri dev")
-        subprocess.run(["yarn", "run", "tauri", "dev"], cwd = targetDir, check=True) #Once the user closes the application they also have to close the terminal which solves the issue of paths and shit
-    
+        subprocess.run(["yarn", "run", "tauri", "dev", '--verbose'], cwd=targetDir, check=True) #Once the user closes the application they also have to close the terminal which solves the issue of paths and shit
     elif (args.uninstall and not args.install and args.path):
         if (os.path.isdir(args.path) and os.path.exists(os.path.join(args.path, 'install-update-media', 'start-ddt.sh'))): #once the folder is called media manager this will need to be updated
             uninstallProc(args.path)
