@@ -1,12 +1,14 @@
 name: Bug Report
 title: "[Bug]: "
 description: File a Bug Report.
-labels: ["bug", "triage"]
+labels: ["bug"]
+
 body:
     - type: markdown
       attributes:
           value: |
               Thanks for taking the time to fill out this bug report!
+
     - type: input
       id: contact
       attributes:
@@ -15,6 +17,7 @@ body:
           placeholder: Application Crash 1
       validations:
           required: true
+
     - type: textarea
       id: what-happened
       attributes:
@@ -23,6 +26,7 @@ body:
           placeholder: A bug happened!
       validations:
           required: true
+
     - type: textarea
       id: steps-to-reproduce
       attributes:
