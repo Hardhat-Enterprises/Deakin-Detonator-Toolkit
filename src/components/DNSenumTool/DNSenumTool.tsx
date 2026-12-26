@@ -190,7 +190,7 @@ const DnsenumTool = () => {
             })
             .catch((error) => {
                 console.error("An error occured: ", error);
-                setOpened(true)
+                setOpened(true);
                 setLoadingModal(false);
             });
         // Set timeout to remove alert after 5 seconds on load.
